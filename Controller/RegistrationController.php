@@ -1,20 +1,20 @@
 
 
 <?php
-require_once __DIR__ . "/../Model/db.php";
+require_once __DIR__ . "/../Model/treasurer/db.php";
 
 $db = new Database();
 
 // Validate Student ID
 function validateStudentID($StudentID)
 {
+	$pattern = '/^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/';
 	if ($StudentID == "") {
 		return "Student ID Is Required";
 	}
-
-	// if (!preg_match("/^[0-9]{5,15}$/", $StudentID)) {
-	// 	return "Enter a Valid Student ID";
-	// }
+	if (!preg_match($pattern, $StudentID)) {
+		return "Enter a Valid Student ID (Eg. 21-12345-1)";
+	}
 
 	return "";
 }
@@ -58,20 +58,13 @@ function validateEmail($Email)
 }
 
 // Validate Club
-function validateClub($ClubName)
+function validateClub($ClubID, $db)
 {
-	if ($ClubName == "") {
+	if ($ClubID == "") {
 		return "Please Select a Club";
 	}
 
-	$clubs = [
-		"Programming Club",
-		"Robotics Club",
-		"Cultural Club",
-		"Sports Club",
-	];
-
-	if (!in_array($ClubName, $clubs)) {
+	if (!$db->clubExists($ClubID)) {
 		return "Select a Valid Club";
 	}
 
@@ -87,7 +80,7 @@ function validatePosition($Position)
 
 	$positions = ["Member", "Executive", "Other"];
 
-	if (!in_array($Position, $positions)) {
+	if (!in_array($Position, $positions, true)) {
 		return "Select a Valid Position";
 	}
 
@@ -142,7 +135,7 @@ $StudentID = "";
 $MemberID = "";
 $Name = "";
 $Email = "";
-$ClubName = "";
+$ClubID = "";
 $Position = "";
 $ApplyingFor = "Treasurer";
 $Experience = "";
@@ -171,7 +164,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	$MemberID = trim($_POST["MemberID"] ?? "");
 	$Name = trim($_POST["ApplicantName"] ?? "");
 	$Email = trim($_POST["ApplicantEmail"] ?? "");
-	$ClubName = trim($_POST["ClubName"] ?? "");
+	$ClubID = trim($_POST["ClubID"] ?? "");
 	$Position = trim($_POST["CurrentPosition"] ?? "");
 	$Experience = trim($_POST["Experience"] ?? "");
 	$Statement = trim($_POST["Statement"] ?? "");
@@ -184,7 +177,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	$MemberIDError = validateMemberID($MemberID);
 	$NameError = validateName($Name);
 	$EmailError = validateEmail($Email);
-	$ClubError = validateClub($ClubName);
+	$ClubError = validateClub($ClubID, $db);
 	$PositionError = validatePosition($Position);
 	$StatementError = validateStatement($Statement);
 	$PasswordError = validatePassword($Password);
@@ -209,24 +202,26 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	) {
 		// Check Whether Email Already Exists
 
-		if ($db->userExist($Email)) {
+		if ($db->userExists($Email)) {
 			$EmailError = "Email Already Registered";
 		} else {
+			// Prepare Registration Data
+
+			$data = [
+				"student_id" => $StudentID,
+				"member_id" => $MemberID,
+				"name" => $Name,
+				"email" => $Email,
+				"club_id" => $ClubID,
+				"current_position" => $Position,
+				"experience" => $Experience,
+				"statement" => $Statement,
+				"password" => $Password,
+			];
+
 			// Insert Registration Data
 
-			if (
-				$db->registerTreasurer(
-					$StudentID,
-					$MemberID,
-					$Name,
-					$Email,
-					$ClubName,
-					$Position,
-					$Experience,
-					$Statement,
-					$Password,
-				)
-			) {
+			if ($db->registerTreasurer($data)) {
 				$Message = "Registration Successful!";
 			} else {
 				$Message = "Registration Failed!";

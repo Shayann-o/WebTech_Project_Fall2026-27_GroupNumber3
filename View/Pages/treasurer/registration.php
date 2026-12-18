@@ -1,6 +1,11 @@
 
 
-<?php include "../../../Controller/RegistrationController.php"; ?>
+<?php
+include "../../../Controller/RegistrationController.php";
+require_once __DIR__ . "/../../../Model/treasurer/db.php";
+$db = new Database();
+$clubs = $db->getClubs();
+?>
 
 <!doctype html>
 <html lang="en-US">
@@ -95,13 +100,16 @@
                             <label for="ClubName">Applying Club:</label>
                         </td>
                         <td>
-                            <select id="ClubName" name="ClubName">
-                                <option value="">Select Club</option>
-                                <option value="Programming Club">Programming Club</option>
-                                <option value="Robotics Club">Robotics Club</option>
-                                <option value="Cultural Club">Cultural Club</option>
-                                <option value="Sports Club">Sports Club</option>
-                            </select>
+	                        <select name="ClubID" id="ClubID" required>
+	                            <option value="">Select a Club</option>
+
+	                            <?php foreach ($clubs as $club): ?>
+	                                <option value="<?= $club["id"] ?>">
+	                                    <?= htmlspecialchars($club["club_name"]) ?>
+	                                </option>
+	                            <?php endforeach; ?>
+
+	                        </select>
                             <p id="ClubError"><?php echo $ClubError; ?></p>
                         </td>
                     </tr>

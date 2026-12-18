@@ -1,7 +1,7 @@
 
 
 <?php
-require_once __DIR__ . "/../Model/db.php";
+require_once __DIR__ . "/../Model/treasurer/db.php";
 
 session_start();
 
@@ -69,7 +69,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	if ($EmailError == "" && $PasswordError == "") {
 		// Find Treasurer in Database
 
-		$Treasurer = $db->getTreasurer($Email);
+		$Treasurer = $db->getTreasurerByEmail($Email);
 
 		// Verify Email and Password
 
@@ -110,3 +110,4 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 
 
 ?>
+1234
