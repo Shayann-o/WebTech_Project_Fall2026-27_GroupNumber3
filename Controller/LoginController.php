@@ -83,6 +83,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 			$_SESSION["name"] = $Treasurer["name"];
 			$_SESSION["club_id"] = $Treasurer["club_id"];
 			$_SESSION["club_name"] = $Treasurer["club_name"];
+			$_SESSION["treasurer_id"] = $Treasurer["id"];
 
 			// Remember Me Cookie
 

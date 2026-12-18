@@ -1,7 +1,7 @@
 
 
 <?php
-include "../../../Controller/RegistrationController.php";
+include "../../../Controller/treasurer/RegistrationController.php";
 require_once __DIR__ . "/../../../Model/treasurer/db.php";
 $db = new Database();
 $clubs = $db->getClubs();

@@ -135,6 +135,7 @@
 		return $treasurer;
 	}
 
+	//dashboard info
 	public function getTotalBudget($clubID)
 	{
 		$sql = "SELECT COALESCE(SUM(total_amount), 0) AS total_budget
@@ -224,6 +225,115 @@
 		$stmt->close();
 
 		return $reports;
+	}
+
+	// budget
+	public function saveBudget($data)
+	{
+		$sql = "INSERT INTO budgets
+            (club_id, title, total_amount, period,
+             start_date, end_date, description, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+		$stmt = $this->conn->prepare($sql);
+
+		$stmt->bind_param(
+			"isdssssi",
+			$data["club_id"],
+			$data["title"],
+			$data["total_amount"],
+			$data["period"],
+			$data["start_date"],
+			$data["end_date"],
+			$data["description"],
+			$data["created_by"],
+		);
+
+		$stmt->execute();
+
+		$budgetID = $this->conn->insert_id;
+
+		$stmt->close();
+
+		return $budgetID;
+	}
+
+	public function saveAllocation($data)
+	{
+		$sql = "INSERT INTO budget_allocations
+            (budget_id, category, description, allocated_amount)
+            VALUES (?, ?, ?, ?)";
+
+		$stmt = $this->conn->prepare($sql);
+
+		$stmt->bind_param(
+			"issd",
+			$data["budget_id"],
+			$data["category"],
+			$data["description"],
+			$data["allocated_amount"],
+		);
+
+		$result = $stmt->execute();
+
+		$stmt->close();
+
+		return $result;
+	}
+
+	public function getActiveBudget($clubID)
+	{
+		$sql = "SELECT * FROM budgets
+            WHERE club_id = ? AND status = 'Active'
+            ORDER BY id DESC
+            LIMIT 1";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$budget = $result->fetch_assoc();
+
+		$stmt->close();
+
+		return $budget;
+	}
+
+	public function getAllocatedFunds($budgetID)
+	{
+		$sql = "SELECT COALESCE(SUM(allocated_amount), 0) AS total
+            FROM budget_allocations
+            WHERE budget_id = ?";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $budgetID);
+		$stmt->execute();
+
+		$result = $stmt->get_result()->fetch_assoc();
+
+		$stmt->close();
+
+		return $result["total"];
+	}
+
+	public function getBudgetAllocations($budgetID)
+	{
+		$sql = "SELECT category, description, allocated_amount
+            FROM budget_allocations
+            WHERE budget_id = ?
+            ORDER BY id DESC";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $budgetID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$allocations = $result->fetch_all(MYSQLI_ASSOC);
+
+		$stmt->close();
+
+		return $allocations;
 	}
 
 	// Get database connection if needed

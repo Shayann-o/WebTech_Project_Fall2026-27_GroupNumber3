@@ -600,6 +600,7 @@ input[readonly] {
 }
 
 .budget-fieldset input[type="number"],
+.budget-fieldset input[type="text"],
 .budget-fieldset select,
 .budget-fieldset textarea {
 	width: 100%;

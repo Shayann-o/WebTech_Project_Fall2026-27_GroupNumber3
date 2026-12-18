@@ -49,7 +49,7 @@ $PendingReports = $db->getPendingReports($ClubID);
         <a href="./budget.php">Budget</a>
         <a href="./transactions.php">Transactions</a>
         <a href="./reports.php">Reports</a>
-        <a href="../../../Controller/LogoutController.php">Logout</a>
+        <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
     </div>
 
     <div class="dashboard-welcome">
