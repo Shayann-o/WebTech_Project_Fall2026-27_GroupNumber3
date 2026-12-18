@@ -78,7 +78,7 @@ if ($Budget) {
         <a href="./budget.php" class="active">Budget</a>
         <a href="./transactions.php">Transactions</a>
         <a href="./reports.php">Reports</a>
-        <a href="../../../Controller/LogoutController.php">Logout</a>
+        <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
     </div>
 
     <!-- Current Budget -->
@@ -157,7 +157,7 @@ if ($Budget) {
     <h3 class="budget-heading">Set Club Budget</h3>
 
     <form
-        action="../../../Controller/BudgetController.php"
+        action="../../../Controller/treasurer/BudgetController.php"
         method="POST"
     >
 
@@ -298,7 +298,7 @@ if ($Budget) {
     <h3 class="budget-heading">Allocate Funds</h3>
 
     <form
-        action="../../../Controller/BudgetController.php"
+        action="../../../Controller/treasurer/BudgetController.php"
         method="POST"
     >
 
