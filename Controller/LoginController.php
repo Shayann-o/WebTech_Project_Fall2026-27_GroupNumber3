@@ -79,8 +79,10 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 			session_regenerate_id(true);
 
 			$_SESSION["logged_in"] = true;
-			$_SESSION["email"] = $Email;
+			$_SESSION["email"] = $Treasurer["email"];
 			$_SESSION["name"] = $Treasurer["name"];
+			$_SESSION["club_id"] = $Treasurer["club_id"];
+			$_SESSION["club_name"] = $Treasurer["club_name"];
 
 			// Remember Me Cookie
 
@@ -107,7 +109,5 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 		}
 	}
 }
-
-
 ?>
 1234

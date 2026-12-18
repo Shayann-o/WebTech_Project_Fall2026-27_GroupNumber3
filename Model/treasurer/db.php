@@ -135,6 +135,97 @@
 		return $treasurer;
 	}
 
+	public function getTotalBudget($clubID)
+	{
+		$sql = "SELECT COALESCE(SUM(total_amount), 0) AS total_budget
+            FROM budgets
+            WHERE club_id = ? AND status = 'Active'";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result()->fetch_assoc();
+
+		$stmt->close();
+
+		return $result["total_budget"];
+	}
+
+	public function getTotalExpenses($clubID)
+	{
+		$sql = "SELECT COALESCE(SUM(amount), 0) AS total_expenses
+            FROM transactions
+            WHERE club_id = ? AND transaction_type = 'Expense'";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result()->fetch_assoc();
+
+		$stmt->close();
+
+		return $result["total_expenses"];
+	}
+
+	public function getPendingRequests($clubID)
+	{
+		$sql = "SELECT COUNT(*) AS pending_count
+            FROM report_requests
+            WHERE club_id = ? AND status = 'Pending'";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result()->fetch_assoc();
+
+		$stmt->close();
+
+		return $result["pending_count"];
+	}
+
+	public function getRecentTransactions($clubID)
+	{
+		$sql = "SELECT transaction_date, description,
+                   transaction_type, amount
+            FROM transactions
+            WHERE club_id = ?
+            ORDER BY transaction_date DESC, id DESC
+            LIMIT 5";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$transactions = $result->fetch_all(MYSQLI_ASSOC);
+
+		$stmt->close();
+
+		return $transactions;
+	}
+
+	public function getPendingReports($clubID)
+	{
+		$sql = "SELECT title, report_type, period, priority, created_at
+            FROM report_requests
+            WHERE club_id = ? AND status = 'Pending'
+            ORDER BY created_at DESC";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$reports = $result->fetch_all(MYSQLI_ASSOC);
+
+		$stmt->close();
+
+		return $reports;
+	}
+
 	// Get database connection if needed
 	public function getConnection()
 	{
