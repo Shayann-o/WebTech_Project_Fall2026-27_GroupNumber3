@@ -1,7 +1,7 @@
 
 
 <?php
-require_once __DIR__ . "/../Model/treasurer/db.php";
+require_once __DIR__ . "/../../Model/treasurer/db.php";
 
 $db = new Database();
 

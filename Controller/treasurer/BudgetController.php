@@ -2,38 +2,35 @@
 
 <?php
 session_start();
-require_once __DIR__ . "/../Model/treasurer/db.php";
+
+require_once __DIR__ . "/../../Model/treasurer/db.php";
 
 $db = new Database();
 
 // Check login
 if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
-	header("Location: ../View/Pages/treasurer/login.php");
+	header("Location: ../../View/Pages/treasurer/login.php");
 	exit();
 }
 
-// Get logged-in Treasurer information
 $ClubID = $_SESSION["club_id"];
 $TreasurerID = $_SESSION["treasurer_id"];
 
-// Redirect destination
-$BudgetPage = "../View/Pages/treasurer/budget.php";
-
-// Validation functions
-
+// Validate budget title
 function validateBudgetTitle($Title)
 {
 	if (empty(trim($Title))) {
 		return "Budget title is required.";
 	}
 
-	if (strlen($Title) > 150) {
+	if (strlen(trim($Title)) > 150) {
 		return "Budget title cannot exceed 150 characters.";
 	}
 
 	return "";
 }
 
+// Validate total budget
 function validateTotalBudget($Amount)
 {
 	if ($Amount === "" || !is_numeric($Amount)) {
@@ -47,45 +44,30 @@ function validateTotalBudget($Amount)
 	return "";
 }
 
+// Validate budget period
 function validateBudgetPeriod($Period)
 {
-	$AllowedPeriods = ["Monthly", "Semester", "Annual", "Custom"];
+	$ValidPeriods = ["Monthly", "Semester", "Annual", "Custom"];
 
-	if (!in_array($Period, $AllowedPeriods, true)) {
+	if (!in_array($Period, $ValidPeriods, true)) {
 		return "Please select a valid budget period.";
 	}
 
 	return "";
 }
 
-function validateBudgetDates($StartDate, $EndDate)
+// Validate date format
+function validateDate($Date)
 {
-	if (empty($StartDate) || empty($EndDate)) {
-		return "Both start and end dates are required.";
-	}
+	$DateObject = DateTime::createFromFormat("!Y-m-d", $Date);
 
-	$Start = DateTime::createFromFormat("!Y-m-d", $StartDate);
-	$End = DateTime::createFromFormat("!Y-m-d", $EndDate);
-
-	if (
-		!$Start ||
-		$Start->format("Y-m-d") !== $StartDate ||
-		!$End ||
-		$End->format("Y-m-d") !== $EndDate
-	) {
-		return "Please enter valid dates.";
-	}
-
-	if ($End < $Start) {
-		return "End date cannot be before start date.";
-	}
-
-	return "";
+	return $DateObject && $DateObject->format("Y-m-d") === $Date;
 }
 
+// Validate allocation category
 function validateAllocationCategory($Category)
 {
-	$AllowedCategories = [
+	$ValidCategories = [
 		"Events",
 		"Workshops",
 		"Equipment",
@@ -93,13 +75,14 @@ function validateAllocationCategory($Category)
 		"Other",
 	];
 
-	if (!in_array($Category, $AllowedCategories, true)) {
+	if (!in_array($Category, $ValidCategories, true)) {
 		return "Please select a valid category.";
 	}
 
 	return "";
 }
 
+// Validate allocation amount
 function validateAllocationAmount($Amount)
 {
 	if ($Amount === "" || !is_numeric($Amount)) {
@@ -113,133 +96,153 @@ function validateAllocationAmount($Amount)
 	return "";
 }
 
-// Process form submissions
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-	$Action = $_POST["action"] ?? "";
-
-	// Save Budget
-	if ($Action === "save_budget") {
-		$BudgetTitle = trim($_POST["BudgetTitle"] ?? "");
-		$TotalBudget = $_POST["TotalBudget"] ?? "";
-		$BudgetPeriod = $_POST["BudgetPeriod"] ?? "";
+// Identify which form was submitted
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["action"])) {
+	// SAVE BUDGET
+	if ($_POST["action"] === "save_budget") {
+		$Title = trim($_POST["BudgetTitle"] ?? "");
+		$Amount = trim($_POST["TotalBudget"] ?? "");
+		$Period = $_POST["BudgetPeriod"] ?? "";
 		$StartDate = $_POST["StartDate"] ?? "";
 		$EndDate = $_POST["EndDate"] ?? "";
-		$BudgetDescription = trim($_POST["BudgetDescription"] ?? "");
+		$Description = trim($_POST["BudgetDescription"] ?? "");
 
-		// Validate inputs
-		$TitleError = validateBudgetTitle($BudgetTitle);
-		$BudgetError = validateTotalBudget($TotalBudget);
-		$PeriodError = validateBudgetPeriod($BudgetPeriod);
-		$DateError = validateBudgetDates($StartDate, $EndDate);
+		// Validate fields
+		$BudgetTitleError = validateBudgetTitle($Title);
+		$BudgetError = validateTotalBudget($Amount);
+		$PeriodError = validateBudgetPeriod($Period);
+
+		$StartDateError = "";
+		$EndDateError = "";
+
+		if (empty($StartDate)) {
+			$StartDateError = "Start date is required.";
+		} elseif (!validateDate($StartDate)) {
+			$StartDateError = "Please enter a valid start date.";
+		}
+
+		if (empty($EndDate)) {
+			$EndDateError = "End date is required.";
+		} elseif (!validateDate($EndDate)) {
+			$EndDateError = "Please enter a valid end date.";
+		}
 
 		if (
-			$TitleError === "" &&
-			$BudgetError === "" &&
-			$PeriodError === "" &&
-			$DateError === ""
+			empty($StartDateError) &&
+			empty($EndDateError) &&
+			$EndDate < $StartDate
 		) {
-			try {
-				$Data = [
-					"club_id" => $ClubID,
-					"title" => $BudgetTitle,
-					"total_amount" => $TotalBudget,
-					"period" => $BudgetPeriod,
-					"start_date" => $StartDate,
-					"end_date" => $EndDate,
-					"description" => $BudgetDescription,
-					"created_by" => $TreasurerID,
-				];
-
-				$db->saveBudget($Data);
-
-				$_SESSION["budget_message"] = "Budget saved successfully!";
-				$_SESSION["budget_message_type"] = "success";
-			} catch (mysqli_sql_exception $e) {
-				$_SESSION["budget_message"] =
-					"Unable to save the budget. Please try again.";
-				$_SESSION["budget_message_type"] = "error";
-			}
-		} else {
-			$_SESSION["budget_message"] =
-				$TitleError ?: ($BudgetError ?: ($PeriodError ?: $DateError));
-
-			$_SESSION["budget_message_type"] = "error";
+			$EndDateError = "End date cannot be before start date.";
 		}
+
+		// Check if validation failed
+		if (
+			!empty($BudgetTitleError) ||
+			!empty($BudgetError) ||
+			!empty($PeriodError) ||
+			!empty($StartDateError) ||
+			!empty($EndDateError)
+		) {
+			$_SESSION["BudgetTitleError"] = $BudgetTitleError;
+			$_SESSION["BudgetError"] = $BudgetError;
+			$_SESSION["PeriodError"] = $PeriodError;
+			$_SESSION["StartDateError"] = $StartDateError;
+			$_SESSION["EndDateError"] = $EndDateError;
+
+			header("Location: ../../View/Pages/treasurer/budget.php");
+			exit();
+		}
+
+		// Save budget
+		try {
+			$Data = [
+				"club_id" => $ClubID,
+				"title" => $Title,
+				"total_amount" => $Amount,
+				"period" => $Period,
+				"start_date" => $StartDate,
+				"end_date" => $EndDate,
+				"description" => $Description,
+				"created_by" => $TreasurerID,
+			];
+
+			$db->saveBudget($Data);
+
+			$_SESSION["budget_message"] = "Budget saved successfully!";
+		} catch (Exception $e) {
+			$_SESSION["BudgetError"] =
+				"Unable to save the budget. Please try again.";
+		}
+
+		header("Location: ../../View/Pages/treasurer/budget.php");
+		exit();
 	}
 
-	// Allocate Funds
-	elseif ($Action === "allocate_budget") {
-		$AllocationCategory = $_POST["AllocationCategory"] ?? "";
-		$AllocationAmount = $_POST["AllocationAmount"] ?? "";
-		$AllocationDescription = trim($_POST["AllocationDescription"] ?? "");
+	// ALLOCATE FUNDS
+	elseif ($_POST["action"] === "allocate_budget") {
+		$Category = $_POST["AllocationCategory"] ?? "";
+		$Amount = trim($_POST["AllocationAmount"] ?? "");
+		$Description = trim($_POST["AllocationDescription"] ?? "");
 
-		// Validate inputs
-		$CategoryError = validateAllocationCategory($AllocationCategory);
-		$AmountError = validateAllocationAmount($AllocationAmount);
+		// Validate fields
+		$CategoryError = validateAllocationCategory($Category);
+		$AmountError = validateAllocationAmount($Amount);
 
-		if ($CategoryError === "" && $AmountError === "") {
-			try {
-				// Find the latest active budget for this club
-				$Budget = $db->getActiveBudget($ClubID);
+		// Get current active budget
+		$Budget = $db->getActiveBudget($ClubID);
 
-				if (!$Budget) {
-					$_SESSION["budget_message"] =
-						"Please create a budget before allocating funds.";
-
-					$_SESSION["budget_message_type"] = "error";
-				} else {
-					// Calculate remaining budget
-					$AllocatedFunds = $db->getAllocatedFunds($Budget["id"]);
-
-					$UnallocatedFunds =
-						$Budget["total_amount"] - $AllocatedFunds;
-
-					if ($AllocationAmount > $UnallocatedFunds) {
-						$_SESSION["budget_message"] =
-							"Insufficient unallocated funds. Available amount: ৳ " .
-							number_format($UnallocatedFunds, 2);
-
-						$_SESSION["budget_message_type"] = "error";
-					} else {
-						$Data = [
-							"budget_id" => $Budget["id"],
-							"category" => $AllocationCategory,
-							"description" => $AllocationDescription,
-							"allocated_amount" => $AllocationAmount,
-						];
-
-						$db->saveAllocation($Data);
-
-						$_SESSION["budget_message"] =
-							"Funds allocated successfully!";
-
-						$_SESSION["budget_message_type"] = "success";
-					}
-				}
-			} catch (mysqli_sql_exception $e) {
-				$_SESSION["budget_message"] =
-					"Unable to allocate funds. Please try again.";
-
-				$_SESSION["budget_message_type"] = "error";
-			}
-		} else {
-			$_SESSION["budget_message"] = $CategoryError ?: $AmountError;
-
-			$_SESSION["budget_message_type"] = "error";
+		if (!$Budget) {
+			$AmountError = "There is no active budget to allocate funds from.";
 		}
-	} else {
-		$_SESSION["budget_message"] = "Invalid request.";
-		$_SESSION["budget_message_type"] = "error";
-	}
 
-	header("Location: " . $BudgetPage);
-	exit();
+		// Check available funds
+		if ($Budget && empty($AmountError)) {
+			$AllocatedFunds = $db->getAllocatedFunds($Budget["id"]);
+			$UnallocatedFunds = $Budget["total_amount"] - $AllocatedFunds;
+
+			if ($Amount > $UnallocatedFunds) {
+				$AmountError =
+					"Insufficient unallocated funds. Available amount: ৳ " .
+					number_format($UnallocatedFunds, 2);
+			}
+		}
+
+		// Check if validation failed
+		if (!empty($CategoryError) || !empty($AmountError)) {
+			$_SESSION["CategoryError"] = $CategoryError;
+			$_SESSION["AmountError"] = $AmountError;
+
+			header("Location: ../../View/Pages/treasurer/budget.php");
+			exit();
+		}
+
+		// Save allocation
+		try {
+			$Data = [
+				"budget_id" => $Budget["id"],
+				"category" => $Category,
+				"allocated_amount" => $Amount,
+				"description" => $Description,
+			];
+
+			$db->saveAllocation($Data);
+
+			$_SESSION["allocation_message"] = "Funds allocated successfully!";
+		} catch (Exception $e) {
+			$_SESSION["AmountError"] =
+				"Unable to allocate funds. Please try again.";
+		}
+
+		header("Location: ../../View/Pages/treasurer/budget.php");
+		exit();
+	}
 }
 
-// Reject requests that are not POST
-header("Location: " . $BudgetPage);
-exit();
+// Invalid request
+else {
+	header("Location: ../../View/Pages/treasurer/budget.php");
+	exit();
+}
 
 
 ?>

@@ -302,7 +302,8 @@ input[type="checkbox"] {
 
 /* Error Messages */
 #EmailError,
-#PasswordError {
+#PasswordError,
+#Error {
 	color: #d62828;
 	text-align: left;
 	font-size: 14px;
@@ -908,4 +909,10 @@ input[readonly] {
 
 .reports-submit:hover {
 	background-color: #4338ca;
+}
+
+.budget-message {
+	text-align: center;
+	margin: 15px 0;
+	padding: 10px;
 }

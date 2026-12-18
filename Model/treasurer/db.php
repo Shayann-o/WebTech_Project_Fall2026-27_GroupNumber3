@@ -135,7 +135,7 @@
 		return $treasurer;
 	}
 
-	//dashboard info
+	// ------------------------------------------------------dashboard info--------------------------------------------------------------
 	public function getTotalBudget($clubID)
 	{
 		$sql = "SELECT COALESCE(SUM(total_amount), 0) AS total_budget
@@ -227,7 +227,7 @@
 		return $reports;
 	}
 
-	// budget
+	// ------------------------------------------------------budget info--------------------------------------------------------------
 	public function saveBudget($data)
 	{
 		$sql = "INSERT INTO budgets
@@ -334,6 +334,74 @@
 		$stmt->close();
 
 		return $allocations;
+	}
+
+	// ------------------------------------------------------transaction info--------------------------------------------------------------
+
+	public function saveTransaction($data)
+	{
+		$sql = "INSERT INTO transactions
+            (club_id, recorded_by, transaction_type, category,
+             amount, transaction_date, description, reference_no)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+		$stmt = $this->conn->prepare($sql);
+
+		$stmt->bind_param(
+			"iissdsss",
+			$data["club_id"],
+			$data["recorded_by"],
+			$data["transaction_type"],
+			$data["category"],
+			$data["amount"],
+			$data["transaction_date"],
+			$data["description"],
+			$data["reference_no"],
+		);
+
+		$stmt->execute();
+
+		$transactionID = $this->conn->insert_id;
+
+		$stmt->close();
+
+		return $transactionID;
+	}
+
+	public function getTransactions($clubID, $limit = null)
+	{
+		$sql = "SELECT
+                id,
+                transaction_type,
+                category,
+                amount,
+                transaction_date,
+                description,
+                reference_no
+            FROM transactions
+            WHERE club_id = ?
+            ORDER BY transaction_date DESC, id DESC";
+
+		if ($limit !== null) {
+			$limit = (int) $limit;
+
+			if ($limit <= 0) {
+				return [];
+			}
+
+			$sql .= " LIMIT " . $limit;
+		}
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $clubID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$transactions = $result->fetch_all(MYSQLI_ASSOC);
+
+		$stmt->close();
+
+		return $transactions;
 	}
 
 	// Get database connection if needed

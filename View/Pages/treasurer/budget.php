@@ -38,6 +38,32 @@ if ($Budget) {
 	// Fetch existing allocations
 	$Allocations = $db->getBudgetAllocations($Budget["id"]);
 }
+
+// Budget validation errors
+$BudgetTitleError = $_SESSION["BudgetTitleError"] ?? "";
+$BudgetError = $_SESSION["BudgetError"] ?? "";
+$PeriodError = $_SESSION["PeriodError"] ?? "";
+$StartDateError = $_SESSION["StartDateError"] ?? "";
+$EndDateError = $_SESSION["EndDateError"] ?? "";
+
+// Allocation validation errors
+$CategoryError = $_SESSION["CategoryError"] ?? "";
+$AmountError = $_SESSION["AmountError"] ?? "";
+
+// Get messages for respective forms
+$BudgetMessage = $_SESSION["budget_message"] ?? "";
+$AllocationMessage = $_SESSION["allocation_message"] ?? "";
+
+// Clear messages after retrieving them
+unset($_SESSION["BudgetTitleError"]);
+unset($_SESSION["BudgetError"]);
+unset($_SESSION["PeriodError"]);
+unset($_SESSION["StartDateError"]);
+unset($_SESSION["EndDateError"]);
+unset($_SESSION["CategoryError"]);
+unset($_SESSION["AmountError"]);
+unset($_SESSION["budget_message"]);
+unset($_SESSION["allocation_message"]);
 ?>
 
 <!doctype html>
@@ -53,32 +79,18 @@ if ($Budget) {
 
 <body>
 
-	<?php if (isset($_SESSION["budget_message"])): ?>
-
-    <script>
-        alert(
-            <?= json_encode($_SESSION["budget_message"]) ?>
-        );
-    </script>
-
-    <?php
-    unset($_SESSION["budget_message"]);
-    unset($_SESSION["budget_message_type"]);
-    ?>
-
-	<?php endif; ?>
-
+    <!-- Header -->
     <div class="treasurer-login-header">
-        <h1>Club<span style="color: #db2777">Kit</span></h1>
+        <h1>Club<span style="color: #db2775">Kit</span></h1>
         <h3>Budget Management</h3>
     </div>
 
+    <!-- Navigation -->
     <div class="topnav">
         <a href="./dashboard.php">Home</a>
         <a href="./budget.php" class="active">Budget</a>
         <a href="./transactions.php">Transactions</a>
-        <a href="./reports.php">Reports</a>
-        <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
+        <a href="./reports.html">Reports</a>
     </div>
 
     <!-- Current Budget -->
@@ -153,6 +165,7 @@ if ($Budget) {
         </table>
     </fieldset>
 
+
     <!-- Set Budget -->
     <h3 class="budget-heading">Set Club Budget</h3>
 
@@ -180,8 +193,11 @@ if ($Budget) {
                             name="BudgetTitle"
                             placeholder="Enter budget title"
                             maxlength="150"
-                            required
                         />
+
+                        <p id="Error">
+                            <?= htmlspecialchars($BudgetTitleError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -196,11 +212,11 @@ if ($Budget) {
                             id="TotalBudget"
                             name="TotalBudget"
                             placeholder="Enter total budget"
-                            min="1"
-                            step="0.01"
-                            required
                         />
-                        <p id="BudgetError"></p>
+
+                        <p id="Error">
+                            <?= htmlspecialchars($BudgetError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -213,7 +229,6 @@ if ($Budget) {
                         <select
                             id="BudgetPeriod"
                             name="BudgetPeriod"
-                            required
                         >
                             <option value="">Select period</option>
                             <option value="Monthly">Monthly</option>
@@ -222,7 +237,9 @@ if ($Budget) {
                             <option value="Custom">Custom</option>
                         </select>
 
-                        <p id="PeriodError"></p>
+                        <p id="Error">
+                            <?= htmlspecialchars($PeriodError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -236,8 +253,11 @@ if ($Budget) {
                             type="date"
                             id="StartDate"
                             name="StartDate"
-                            required
                         />
+
+                        <p id="Error">
+                            <?= htmlspecialchars($StartDateError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -251,8 +271,11 @@ if ($Budget) {
                             type="date"
                             id="EndDate"
                             name="EndDate"
-                            required
                         />
+
+                        <p id="Error">
+                            <?= htmlspecialchars($EndDateError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -294,6 +317,17 @@ if ($Budget) {
 
     </form>
 
+    <!-- Budget Success or Failure Message -->
+    <?php if (!empty($BudgetMessage)): ?>
+        <p class="budget-message" style="color: <?php echo $BudgetMessageType ===
+        "success"
+        	? "red"
+        	: "green"; ?>">
+            <?= htmlspecialchars($BudgetMessage) ?>
+        </p>
+    <?php endif; ?>
+
+
     <!-- Allocate Budget -->
     <h3 class="budget-heading">Allocate Funds</h3>
 
@@ -320,7 +354,6 @@ if ($Budget) {
                         <select
                             id="AllocationCategory"
                             name="AllocationCategory"
-                            required
                         >
                             <option value="">Select category</option>
                             <option value="Events">Events</option>
@@ -330,7 +363,9 @@ if ($Budget) {
                             <option value="Other">Other</option>
                         </select>
 
-                        <p id="CategoryError"></p>
+                        <p id="Error">
+                            <?= htmlspecialchars($CategoryError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -347,12 +382,11 @@ if ($Budget) {
                             id="AllocationAmount"
                             name="AllocationAmount"
                             placeholder="Enter amount"
-                            min="0.01"
-                            step="0.01"
-                            required
                         />
 
-                        <p id="AmountError"></p>
+                        <p id="Error">
+                            <?= htmlspecialchars($AmountError) ?>
+                        </p>
                     </td>
                 </tr>
 
@@ -394,6 +428,18 @@ if ($Budget) {
 
     </form>
 
+    <!-- Allocation Success or Failure Message -->
+    <?php if (!empty($AllocationMessage)): ?>
+        <p class="budget-message" style="color: <?php echo $AllocationMessageType ===
+        "success"
+        	? "red"
+        	: "green"; ?>">
+            <?= htmlspecialchars($AllocationMessage) ?>
+        </p>
+    <?php endif; ?>
+
+
+    <!-- Footer -->
     <div class="footer">
         <p>
             &copy; 2026 ClubKit. Connecting Students Through Clubs &
