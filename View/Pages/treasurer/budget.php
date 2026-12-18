@@ -91,6 +91,7 @@ unset($_SESSION["allocation_message"]);
         <a href="./budget.php" class="active">Budget</a>
         <a href="./transactions.php">Transactions</a>
         <a href="./reports.html">Reports</a>
+        <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
     </div>
 
     <!-- Current Budget -->
