@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<title>Treasurer Dashboard</title>
-		<link rel="stylesheet" href="../../css/style.css" />
+		<link rel="stylesheet" href="../../Design/style.css" />
 	</head>
 
 	<body>
@@ -13,11 +13,11 @@
 		</div>
 
 		<div class="topnav">
-			<a href="./dashboard.html" class="active">Home</a>
-			<a href="./budget.html">Budget</a>
-			<a href="./transactions.html">Transactions</a>
-			<a href="./reports.html">Reports</a>
-			<a href="./login.html">Logout</a>
+			<a href="./dashboard.php" class="active">Home</a>
+			<a href="./budget.php">Budget</a>
+			<a href="./transactions.php">Transactions</a>
+			<a href="./reports.php">Reports</a>
+			<a href="./login.php">Logout</a>
 		</div>
 
 		<div class="dashboard-welcome">

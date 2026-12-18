@@ -3,34 +3,22 @@ console.log("Treasurer Login Page Connected");
 function collect_login_data() {
 	let validEmail = validateEmail();
 	let validPassword = validatePassword();
-	let message = document.getElementById("LoginMessage");
 
 	if (validEmail && validPassword) {
-		let Email = document.getElementById("TreasurerEmail").value.trim();
-		let Password = document.getElementById("TreasurerPassword").value;
-
-		if (Email === "treasurer@clubkit.edu" && Password === "treasurer123") {
-			message.style.color = "green";
-			message.innerHTML = "Login successful! Welcome to the Treasurer Portal.";
-
-			console.log("Treasurer Login Successful");
-
-			window.location.href = "./dashboard.html";
-		} else {
-			message.style.color = "red";
-			message.innerHTML = "Incorrect email or password.";
-		}
+		console.log("Login Form Submitted");
+		return true;
 	} else {
-		message.style.color = "red";
-		message.innerHTML = "Please correct the errors above.";
-	}
+		document.getElementById("LoginMessage").innerHTML =
+			"Please correct the errors above.";
 
-	return false;
+		document.getElementById("LoginMessage").style.color = "red";
+
+		return false;
+	}
 }
 
 function validateEmail() {
 	let Email = document.getElementById("TreasurerEmail").value.trim();
-
 	let Error = document.getElementById("EmailError");
 
 	let Expression = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,14 +31,12 @@ function validateEmail() {
 		return false;
 	} else {
 		Error.innerHTML = "";
-		console.log("Email: " + Email);
 		return true;
 	}
 }
 
 function validatePassword() {
 	let Password = document.getElementById("TreasurerPassword").value;
-
 	let Error = document.getElementById("PasswordError");
 
 	if (Password === "") {
