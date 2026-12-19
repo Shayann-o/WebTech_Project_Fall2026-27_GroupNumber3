@@ -1,20 +1,27 @@
 
+<?php
+session_start();
+
+if(empty($_SESSION["logged_in"]))
+{
+    header("Location: login.php");
+    exit();
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Volunteer Assignment | ClubKit</title>
 
-    <link rel="stylesheet" href="../../css/event-Co/Estyle.css">
-    <script src="../../js/pages/event_coordinator/volunteer.js"></script>
+    <link rel="stylesheet" href="../../Design/event-Co/Estyle.css">
 </head>
 
 <body class="dashboard-body">
 
     <div class="dashboard-layout">
-
-        <!-- SIDEBAR -->
 
         <aside class="sidebar">
 
@@ -24,20 +31,19 @@
             </div>
 
             <div class="sidebar-div">
-                <a href="dashboard.html">Create Club Events</a>
-                <a href="report.html">Generate Reports</a>
-                <a href="update_schedule.html">Update Event Schedules</a>
-                <a href="volunteer_assignment.html" class="active">Assign Volunteers</a>
+                <a href="dashboard.php">Create Club Events</a>
+                <a href="report.php">Generate Reports</a>
+                <a href="update_schedule.php">Update Event Schedules</a>
+                <a href="volunteer_assignment.php" class="active">
+                    Assign Volunteers
+                </a>
             </div>
 
             <div class="sidebar-bottom">
-                <a href="login.html">Log Out</a>
+                <a href="../../../Controller/Event_Coordinator/LogoutController.php">Log Out</a>
             </div>
 
         </aside>
-
-
-        <!-- MAIN CONTENT -->
 
         <main class="dashboard-main">
 
@@ -45,9 +51,6 @@
                 <h1>Volunteer Assignment</h1>
                 <p>Assign available volunteers to your upcoming club events.</p>
             </div>
-
-
-            <!-- ASSIGNMENT FORM -->
 
             <section class="dashboard-section">
 
@@ -57,56 +60,72 @@
                 </div>
 
                 <form class="dashboard-form"
-                      onsubmit="return collect_volunteer_assignment_data()">
+                      action="../../../Controller/Event_Coordinator/VolunteerController.php"
+                      method="POST">
 
                     <div class="form-group">
 
                         <label for="assignment-event">Select Event</label>
 
-                        <select id="assignment-event" name="event">
-                            <option value="" disabled selected>Select an event</option>
-                            <option value="Web Development Workshop">Web Development Workshop</option>
-                            <option value="Programming Contest">Programming Contest</option>
-                            <option value="Tech Career Seminar">Tech Career Seminar</option>
+                        <select id="assignment-event" name="event_id" required>
+                            <option value="">Select an event</option>
+                            <option value="1">Web Development Workshop</option>
+                            <option value="2">Programming Contest</option>
+                            <option value="3">Tech Career Seminar</option>
                         </select>
 
-                        <p id="AssignmentEventError" class="error-message"></p>
+                        <label for="assignment-volunteer">
+                            Select Volunteer
+                        </label>
 
+                        <select id="assignment-volunteer"
+                                name="volunteer_id"
+                                required>
 
-                        <label for="assignment-volunteer">Select Volunteer</label>
+                            <option value="">Select a volunteer</option>
+                            <option value="1">Rahim Ahmed</option>
+                            <option value="2">Nusrat Jahan</option>
+                            <option value="3">Tanvir Hasan</option>
 
-                        <select id="assignment-volunteer" name="volunteer">
-                            <option value="" disabled selected>Select a volunteer</option>
-                            <option value="Rahim Ahmed">Rahim Ahmed</option>
-                            <option value="Nusrat Jahan">Nusrat Jahan</option>
-                            <option value="Tanvir Hasan">Tanvir Hasan</option>
                         </select>
-
-                        <p id="AssignmentVolunteerError" class="error-message"></p>
-
 
                         <label for="assignment-date">Assignment Date</label>
 
-                        <input type="date" id="assignment-date" name="assignment_date">
+                        <input type="date"
+                               id="assignment-date"
+                               name="assignment_date"
+                               required>
 
-                        <p id="AssignmentDateError" class="error-message"></p>
+                        <label for="volunteer-task">
+                            Assigned Responsibility
+                        </label>
 
+                        <select id="volunteer-task"
+                                name="responsibility"
+                                required>
 
-                        <label for="volunteer-task">Assigned Responsibility</label>
+                            <option value="">Select responsibility</option>
+                            <option value="Registration Desk">
+                                Registration Desk
+                            </option>
+                            <option value="Guest Assistance">
+                                Guest Assistance
+                            </option>
+                            <option value="Event Setup">
+                                Event Setup
+                            </option>
+                            <option value="Technical Support">
+                                Technical Support
+                            </option>
+                            <option value="Crowd Management">
+                                Crowd Management
+                            </option>
 
-                        <select id="volunteer-task" name="responsibility">
-                            <option value="" disabled selected>Select responsibility</option>
-                            <option value="Registration Desk">Registration Desk</option>
-                            <option value="Guest Assistance">Guest Assistance</option>
-                            <option value="Event Setup">Event Setup</option>
-                            <option value="Technical Support">Technical Support</option>
-                            <option value="Crowd Management">Crowd Management</option>
                         </select>
 
-                        <p id="AssignmentTaskError" class="error-message"></p>
-
-
-                        <label for="assignment-notes">Additional Instructions</label>
+                        <label for="assignment-notes">
+                            Additional Instructions
+                        </label>
 
                         <textarea id="assignment-notes"
                                   name="notes"
@@ -119,14 +138,9 @@
                         Assign Volunteer
                     </button>
 
-                    <p id="AssignmentMessage" class="assignment-message"></p>
-
                 </form>
 
             </section>
-
-
-            <!-- AVAILABLE VOLUNTEERS -->
 
             <section class="dashboard-section">
 
@@ -142,47 +156,27 @@
                     <div class="volunteer-list">
 
                         <div class="ongoing-event volunteer-card">
-
                             <h3>Rahim Ahmed</h3>
-
                             <p><strong>Student ID:</strong> 23-XXXXX-1</p>
-
                             <p><strong>Skills:</strong> Event Management, Registration</p>
-
                             <p><strong>Phone:</strong> 017XXXXXXXX</p>
-
                             <span class="availability-status">Available</span>
-
                         </div>
 
-
                         <div class="ongoing-event volunteer-card">
-
                             <h3>Nusrat Jahan</h3>
-
                             <p><strong>Student ID:</strong> 23-XXXXX-2</p>
-
                             <p><strong>Skills:</strong> Guest Assistance, Communication</p>
-
                             <p><strong>Phone:</strong> 018XXXXXXXX</p>
-
                             <span class="availability-status">Available</span>
-
                         </div>
 
-
                         <div class="ongoing-event volunteer-card">
-
                             <h3>Tanvir Hasan</h3>
-
                             <p><strong>Student ID:</strong> 23-XXXXX-3</p>
-
                             <p><strong>Skills:</strong> Technical Support, Event Setup</p>
-
                             <p><strong>Phone:</strong> 019XXXXXXXX</p>
-
                             <span class="availability-status">Available</span>
-
                         </div>
 
                     </div>
