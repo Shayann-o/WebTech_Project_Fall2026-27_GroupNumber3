@@ -21,7 +21,7 @@ function validate_registration() {
         return false;
     }
 
-    alert("Executive registration submitted successfully!");
+   
     return true;
 }
 
@@ -205,4 +205,70 @@ function validate_terms() {
     }
     error.innerHTML = "";
     return true;
+}
+
+function checkStudentId() {
+    let studentId = document.getElementById("studentId").value.trim();
+    let response = document.getElementById("idError");
+
+    if (studentId === "") {
+        response.innerHTML = "";
+        return;
+    }
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState == 4 && this.status == 200) {
+            response.innerHTML = this.responseText;
+        } else if (this.readyState == 4) {
+            response.innerHTML = "Error " + this.responseText;
+        }
+    };
+    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhttp.send("checkStudentId=1&studentId=" + encodeURIComponent(studentId));
+}
+
+function checkMemberId() {
+    let clubMemberId = document.getElementById("clubMemberId").value.trim();
+    let response = document.getElementById("memberIdError");
+
+    if (clubMemberId === "") {
+        response.innerHTML = "";
+        return;
+    }
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState == 4 && this.status == 200) {
+            response.innerHTML = this.responseText;
+        } else if (this.readyState == 4) {
+            response.innerHTML = "Error " + this.responseText;
+        }
+    };
+    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhttp.send("checkMemberId=1&clubMemberId=" + encodeURIComponent(clubMemberId));
+}
+
+function checkEmail() {
+    let email = document.getElementById("email").value.trim();
+    let response = document.getElementById("emailError");
+
+    if (email === "") {
+        response.innerHTML = "";
+        return;
+    }
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState == 4 && this.status == 200) {
+            response.innerHTML = this.responseText;
+        } else if (this.readyState == 4) {
+            response.innerHTML = "Error " + this.responseText;
+        }
+    };
+    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhttp.send("checkEmail=1&email=" + encodeURIComponent(email));
 }
