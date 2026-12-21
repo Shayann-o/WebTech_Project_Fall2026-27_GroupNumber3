@@ -14,7 +14,7 @@ $Message = "";
 
 if(empty($_SESSION["logged_in"]))
 {
-    header("Location: ../../View/Pages/event_coordinator/login.html");
+    header("Location: ../../View/Pages/event_coordinator/login.php");
     exit();
 }
 
@@ -86,7 +86,7 @@ if(($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
             $Description
         ))
         {
-            header("Location: ../../View/Pages/event_coordinator/dashboard.html");
+            header("Location: ../../View/Pages/event_coordinator/dashboard.php");
             exit();
         }
         else

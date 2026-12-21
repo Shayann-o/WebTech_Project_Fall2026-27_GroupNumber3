@@ -6,7 +6,7 @@ class Database
     private $host = "localhost";
     private $user = "root";
     private $pass = "";
-    private $dbname = "clubkit";
+    private $dbname = "event_co";
 
     private $conn;
 
@@ -255,38 +255,77 @@ class Database
     }
 
     public function assignVolunteer(
-        $coordinatorID,
-        $eventID,
-        $volunteerID,
-        $assignmentDate,
-        $responsibility,
-        $notes
+    $coordinatorID,
+    $eventID,
+    $volunteerID,
+    $assignmentDate,
+    $responsibility,
+    $notes
     )
     {
-        $sql = "INSERT INTO volunteer_assignments
-                (coordinator_id, event_id, volunteer_id,
-                assignment_date, responsibility, notes)
-                SELECT ?, ?, id, ?, ?, ?
-                FROM volunteers
-                WHERE id = ? AND is_available = 1";
+    $sql = "INSERT INTO volunteer_assignments
+            (coordinator_id, event_id, volunteer_id,
+            assignment_date, responsibility, notes,
+            event_name, volunteer_name)
 
-        $stmt = $this->conn->prepare($sql);
+            SELECT
+                ?, e.id, v.id, ?, ?, ?,
+                e.event_name, v.full_name
 
-        $stmt->bind_param(
-            "iisssi",
-            $coordinatorID,
-            $eventID,
-            $assignmentDate,
-            $responsibility,
-            $notes,
-            $volunteerID
-        );
+            FROM events e
 
-        $success = $stmt->execute() && $stmt->affected_rows == 1;
+            INNER JOIN volunteers v
+                ON v.id = ?
 
-        $stmt->close();
+            WHERE e.id = ?
+            AND e.coordinator_id = ?
+            AND v.is_available = 1";
 
-        return $success;
+    $stmt = $this->conn->prepare($sql);
+
+    $stmt->bind_param(
+        "isssiii",
+        $coordinatorID,
+        $assignmentDate,
+        $responsibility,
+        $notes,
+        $volunteerID,
+        $eventID,
+        $coordinatorID
+    );
+
+    $success = $stmt->execute() && $stmt->affected_rows == 1;
+
+    $stmt->close();
+
+    return $success;
     }
+    public function getEvents($coordinatorID)
+    {
+    $sql = "SELECT * FROM events
+            WHERE coordinator_id = ?
+            ORDER BY event_date ASC, event_time ASC";
+
+    $stmt = $this->conn->prepare($sql);
+
+    $stmt->bind_param("i", $coordinatorID);
+
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+    $events = [];
+
+    while($row = $result->fetch_assoc())
+    {
+        $events[] = $row;
+    }
+
+    $stmt->close();
+
+    return $events;
+    }
+    
+
 }
 ?>

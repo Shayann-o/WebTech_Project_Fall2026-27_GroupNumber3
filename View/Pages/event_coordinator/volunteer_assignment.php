@@ -1,5 +1,7 @@
 
 <?php
+require_once __DIR__ . "/../../../Model/Event_Coordinator/db.php";
+
 session_start();
 
 if(empty($_SESSION["logged_in"]))
@@ -7,6 +9,10 @@ if(empty($_SESSION["logged_in"]))
     header("Location: login.php");
     exit();
 }
+
+$db = new Database();
+
+$events = $db->getEvents($_SESSION["coordinator_id"]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -66,13 +72,28 @@ if(empty($_SESSION["logged_in"]))
                     <div class="form-group">
 
                         <label for="assignment-event">Select Event</label>
-
                         <select id="assignment-event" name="event_id" required>
+
                             <option value="">Select an event</option>
-                            <option value="1">Web Development Workshop</option>
-                            <option value="2">Programming Contest</option>
-                            <option value="3">Tech Career Seminar</option>
-                        </select>
+
+                                <?php
+
+                                $i = 0;
+
+                                while($i < count($events))
+                                {
+                                     echo "<option value='" . $events[$i]["id"] . "'>";
+
+                                    echo htmlspecialchars($events[$i]["event_name"]);
+
+                                    echo "</option>";
+
+                                $i++;
+                                    }
+
+                                ?>
+
+                    </select>
 
                         <label for="assignment-volunteer">
                             Select Volunteer
