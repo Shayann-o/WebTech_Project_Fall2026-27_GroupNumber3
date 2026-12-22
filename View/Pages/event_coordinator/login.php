@@ -1,12 +1,20 @@
 
+<?php
+session_start();
+
+if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
+{
+    header("Location: dashboard.php");
+    exit();
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Event Coordinator Login | ClubKit</title>
-    <script src="../../js/pages/event_coordinator/login.js"></script>
-    <link rel="stylesheet" href="../../css/event-Co/Estyle.css">
+    <link rel="stylesheet" href="../../Design/event-Co/Estyle.css">
 </head>
 
 <body>
@@ -23,42 +31,44 @@
             <h2>Welcome Back!</h2>
             <p class="subtitle">Sign in to manage your club events.</p>
 
-            <form id="login-form" onsubmit="return collect_login_data()">
+            <form id="login-form"
+                  action="../../../Controller/Event_Coordinator/LoginController.php"
+                  method="POST">
 
                 <div class="form-group">
+
                     <label for="login-email">University Email</label>
-                    <input
-                        type="text"
-                        id="login-email"
-                        
-                        placeholder="Enter your university email">
-                        <p id="EmailError" class="error-message"></p>
-                
+
+                    <input type="email"
+                           id="login-email"
+                           name="email"
+                           placeholder="Enter your university email"
+                           required>
+
                     <label for="login-password">Password</label>
-                    <input
-                        type="password"
-                        id="login-password"
-                        
-                        placeholder="Enter your password">
-                        <p id="PasswordError" class="error-message"></p>
+
+                    <input type="password"
+                           id="login-password"
+                           name="password"
+                           placeholder="Enter your password"
+                           required>
+
                 </div>
 
                 <button type="submit" class="submit-btn">
                     Sign In
                 </button>
-                
+
             </form>
 
             <p class="switch-text">
                 Don't have an account?
-                <a href="register.html">Register here</a>
+                <a href="register.php">Register here</a>
             </p>
 
         </div>
 
     </div>
-
-    
 
 </body>
 </html>
