@@ -1,3 +1,87 @@
+const AJAX_URL = "../../Controller/executive/registrationController.php";
+
+// ==================== AJAX LIVE CHECKS ====================
+function checkEmailAjax() {
+    let email = document.getElementById("email").value.trim();
+    let error = document.getElementById("emailError");
+
+    if (!validate_email()) return;
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState === 4 && this.status === 200) {
+            let res = this.responseText.trim();
+            if (res === "taken") {
+                error.style.color = "red";
+                error.innerHTML = "Email is already registered.";
+            } else if (res === "available") {
+                error.style.color = "green";
+                error.innerHTML = "Email is available.";
+            }
+        }
+    };
+    xhttp.open("POST", AJAX_URL, true);
+    xhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xhttp.send("checkEmail=" + encodeURIComponent(email));
+}
+
+function checkStudentIdAjax() {
+    let studentId = document.getElementById("studentId").value.trim();
+    let error = document.getElementById("idError");
+
+    if (!validate_studentId()) return;
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState === 4 && this.status === 200) {
+            let res = this.responseText.trim();
+            if (res === "taken") {
+                error.style.color = "red";
+                error.innerHTML = "Student ID is already registered.";
+            } else if (res === "available") {
+                error.style.color = "green";
+                error.innerHTML = "Student ID is available.";
+            }
+        }
+    };
+    xhttp.open("POST", AJAX_URL, true);
+    xhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xhttp.send("checkStudentId=" + encodeURIComponent(studentId));
+}
+
+function checkMemberIdAjax() {
+    let memberId = document.getElementById("clubMemberId").value.trim();
+    let error = document.getElementById("memberIdError");
+
+    if (memberId === "") {
+        error.innerHTML = "";
+        return;
+    }
+
+    if (!validate_clubMemberId()) return;
+
+    let xhttp = new XMLHttpRequest();
+    xhttp.onreadystatechange = function () {
+        if (this.readyState === 4 && this.status === 200) {
+            let res = this.responseText.trim();
+            if (res === "not_found") {
+                error.style.color = "red";
+                error.innerHTML = "Club Member ID not found. Register as a member first.";
+            } else if (res === "taken") {
+                error.style.color = "red";
+                error.innerHTML = "This Club Member ID is already registered as an executive.";
+            } else if (res === "available") {
+                error.style.color = "green";
+                error.innerHTML = "Club Member ID verified.";
+            }
+        }
+    };
+    xhttp.open("POST", AJAX_URL, true);
+    xhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xhttp.send("checkMemberId=" + encodeURIComponent(memberId));
+}
+
+// ==================== FORM VALIDATION ====================
 function validate_registration() {
     let validName = validate_fullName();
     let validId = validate_studentId();
@@ -14,23 +98,25 @@ function validate_registration() {
     let validConfirm = validate_confirmPassword();
     let validTerms = validate_terms();
 
-    
-    if (!validName || !validId || !validMemberId || !validEmail || !validPhone || 
-        !validDept || !validSemester || !validClub || !validCurrentRole || 
-        !validApplyingRole || !validStatement || !validPass || !validConfirm || !validTerms) {
-        return false;
-    }
-
-   
-    return true;
+    return (
+        validName && validId && validMemberId && validEmail && validPhone &&
+        validDept && validSemester && validClub && validCurrentRole &&
+        validApplyingRole && validStatement && validPass && validConfirm && validTerms
+    );
 }
 
 function validate_fullName() {
     let name = document.getElementById("fullName").value.trim();
     let error = document.getElementById("nameError");
+    let pattern = /^[a-zA-Z. ]{3,100}$/;
 
+    error.style.color = "red";
     if (name === "") {
         error.innerHTML = "Please enter your full name.";
+        return false;
+    }
+    if (!pattern.test(name)) {
+        error.innerHTML = "Name must be 3-100 letters (spaces and dots allowed).";
         return false;
     }
     error.innerHTML = "";
@@ -40,9 +126,15 @@ function validate_fullName() {
 function validate_studentId() {
     let id = document.getElementById("studentId").value.trim();
     let error = document.getElementById("idError");
+    let pattern = /^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/;
 
+    error.style.color = "red";
     if (id === "") {
         error.innerHTML = "Please enter your student ID.";
+        return false;
+    }
+    if (!pattern.test(id)) {
+        error.innerHTML = "Enter a valid Student ID (Eg. 24-12345-1).";
         return false;
     }
     error.innerHTML = "";
@@ -52,9 +144,16 @@ function validate_studentId() {
 function validate_clubMemberId() {
     let memberId = document.getElementById("clubMemberId").value.trim();
     let error = document.getElementById("memberIdError");
+    let pattern = /^[a-zA-Z0-9-]{3,30}$/;
 
+    error.style.color = "red";
+    // Optional field
     if (memberId === "") {
-        error.innerHTML = "Please enter your club member ID.";
+        error.innerHTML = "";
+        return true;
+    }
+    if (!pattern.test(memberId)) {
+        error.innerHTML = "Enter a valid Club Member ID (Eg. CM-1002).";
         return false;
     }
     error.innerHTML = "";
@@ -66,10 +165,12 @@ function validate_email() {
     let error = document.getElementById("emailError");
     let expression = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+    error.style.color = "red";
     if (email === "") {
         error.innerHTML = "Please enter your university email.";
         return false;
-    } else if (!expression.test(email)) {
+    }
+    if (!expression.test(email)) {
         error.innerHTML = "Please enter a valid email format.";
         return false;
     }
@@ -80,9 +181,15 @@ function validate_email() {
 function validate_phone() {
     let phone = document.getElementById("phone").value.trim();
     let error = document.getElementById("phoneError");
+    let pattern = /^(?:\+?88)?01[3-9]\d{8}$/;
 
+    error.style.color = "red";
     if (phone === "") {
         error.innerHTML = "Please enter your contact number.";
+        return false;
+    }
+    if (!pattern.test(phone)) {
+        error.innerHTML = "Enter a valid 11-digit contact number.";
         return false;
     }
     error.innerHTML = "";
@@ -156,7 +263,8 @@ function validate_statement() {
     if (statement === "") {
         error.innerHTML = "Please provide an application statement.";
         return false;
-    } else if (statement.length < 20) {
+    }
+    if (statement.length < 20) {
         error.innerHTML = "Statement must be at least 20 characters long.";
         return false;
     }
@@ -167,12 +275,14 @@ function validate_statement() {
 function validate_password() {
     let password = document.getElementById("password").value;
     let error = document.getElementById("passError");
+    let pattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,}$/;
 
     if (password === "") {
         error.innerHTML = "Please create a password.";
         return false;
-    } else if (password.length < 8) {
-        error.innerHTML = "Password must be at least 8 characters long.";
+    }
+    if (!pattern.test(password)) {
+        error.innerHTML = "Password needs 8+ chars with upper, lower, number, and special char.";
         return false;
     }
     error.innerHTML = "";
@@ -187,7 +297,8 @@ function validate_confirmPassword() {
     if (confirmPass === "") {
         error.innerHTML = "Please confirm your password.";
         return false;
-    } else if (confirmPass !== password) {
+    }
+    if (confirmPass !== password) {
         error.innerHTML = "Passwords do not match.";
         return false;
     }
@@ -205,70 +316,4 @@ function validate_terms() {
     }
     error.innerHTML = "";
     return true;
-}
-
-function checkStudentId() {
-    let studentId = document.getElementById("studentId").value.trim();
-    let response = document.getElementById("idError");
-
-    if (studentId === "") {
-        response.innerHTML = "";
-        return;
-    }
-
-    let xhttp = new XMLHttpRequest();
-    xhttp.onreadystatechange = function () {
-        if (this.readyState == 4 && this.status == 200) {
-            response.innerHTML = this.responseText;
-        } else if (this.readyState == 4) {
-            response.innerHTML = "Error " + this.responseText;
-        }
-    };
-    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
-    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-    xhttp.send("checkStudentId=1&studentId=" + encodeURIComponent(studentId));
-}
-
-function checkMemberId() {
-    let clubMemberId = document.getElementById("clubMemberId").value.trim();
-    let response = document.getElementById("memberIdError");
-
-    if (clubMemberId === "") {
-        response.innerHTML = "";
-        return;
-    }
-
-    let xhttp = new XMLHttpRequest();
-    xhttp.onreadystatechange = function () {
-        if (this.readyState == 4 && this.status == 200) {
-            response.innerHTML = this.responseText;
-        } else if (this.readyState == 4) {
-            response.innerHTML = "Error " + this.responseText;
-        }
-    };
-    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
-    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-    xhttp.send("checkMemberId=1&clubMemberId=" + encodeURIComponent(clubMemberId));
-}
-
-function checkEmail() {
-    let email = document.getElementById("email").value.trim();
-    let response = document.getElementById("emailError");
-
-    if (email === "") {
-        response.innerHTML = "";
-        return;
-    }
-
-    let xhttp = new XMLHttpRequest();
-    xhttp.onreadystatechange = function () {
-        if (this.readyState == 4 && this.status == 200) {
-            response.innerHTML = this.responseText;
-        } else if (this.readyState == 4) {
-            response.innerHTML = "Error " + this.responseText;
-        }
-    };
-    xhttp.open("POST", "../../Controller/executive/registrationController.php", true);
-    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-    xhttp.send("checkEmail=1&email=" + encodeURIComponent(email));
 }

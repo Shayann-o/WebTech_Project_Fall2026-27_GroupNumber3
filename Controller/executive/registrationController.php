@@ -1,256 +1,332 @@
 <?php
-session_start();
 require_once __DIR__ . "/../../Model/executive/db.php";
 
-function validateFullName($fullName)
-{
-    if ($fullName == "") {
-        return "Full Name is required";
+$db = new Database();
+
+
+if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST") {
+
+    if (isset($_POST["checkEmail"])) {
+        $email = trim($_POST["checkEmail"]);
+        if ($email === "" || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            echo "invalid";
+        } elseif ($db->emailExists($email)) {
+            echo "taken";
+        } else {
+            echo "available";
+        }
+        exit();
     }
-    if (!preg_match("/^[a-zA-Z. ]{3,50}$/", $fullName)) {
-        return "Name must be 3-50 letters (space and dot allowed)";
+
+    if (isset($_POST["checkStudentId"])) {
+        $studentId = trim($_POST["checkStudentId"]);
+        $pattern = '/^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/';
+        if ($studentId === "" || !preg_match($pattern, $studentId)) {
+            echo "invalid";
+        } elseif ($db->studentIdExists($studentId)) {
+            echo "taken";
+        } else {
+            echo "available";
+        }
+        exit();
+    }
+
+    if (isset($_POST["checkMemberId"])) {
+        $memberId = trim($_POST["checkMemberId"]);
+        if ($memberId === "") {
+            echo "empty";
+        } elseif (!preg_match("/^[a-zA-Z0-9-]{3,30}$/", $memberId)) {
+            echo "invalid";
+        } elseif (!$db->clubMembershipExists($memberId)) {
+            echo "not_found";
+        } elseif ($db->clubMemberIdTaken($memberId)) {
+            echo "taken";
+        } else {
+            echo "available";
+        }
+        exit();
+    }
+}
+
+
+function validateName($Name)
+{
+    if ($Name === "") {
+        return "Please enter your full name.";
+    }
+    if (!preg_match("/^[a-zA-Z. ]{3,100}$/", $Name)) {
+        return "Name must be 3-100 letters (spaces and dots allowed).";
     }
     return "";
 }
 
-function validateStudentId($studentId)
+function validateStudentID($StudentID)
 {
-    if ($studentId == "") {
-        return "Student ID is required";
+    $pattern = '/^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/';
+    if ($StudentID === "") {
+        return "Please enter your student ID.";
+    }
+    if (!preg_match($pattern, $StudentID)) {
+        return "Enter a valid Student ID (Eg. 24-12345-1).";
     }
     return "";
 }
 
-function validateClubMemberId($clubMemberId)
+function validateClubMemberID($ClubMemberID)
 {
-    if ($clubMemberId == "") {
-        return "Club Member ID is required";
+    // Optional field: only validate format if user entered something
+    if ($ClubMemberID !== "" && !preg_match("/^[a-zA-Z0-9-]{3,30}$/", $ClubMemberID)) {
+        return "Enter a valid Club Member ID (Eg. CM-1002).";
     }
     return "";
 }
 
-function validateEmail($email)
+function validateEmail($Email)
 {
-    if ($email == "") {
-        return "Email is required";
+    if ($Email === "") {
+        return "Please enter your university email.";
     }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        return "Enter a valid email address";
+    if (!filter_var($Email, FILTER_VALIDATE_EMAIL)) {
+        return "Please enter a valid email format.";
     }
     return "";
 }
 
-function validatePhone($phone)
+function validatePhone($Phone)
 {
     $pattern = '/^(?:\+?88)?01[3-9]\d{8}$/';
-    if ($phone == "") {
-        return "Phone is required";
+    if ($Phone === "") {
+        return "Please enter your contact number.";
     }
-    if (!preg_match($pattern, $phone)) {
-        return "Enter a valid phone number";
+    if (!preg_match($pattern, $Phone)) {
+        return "Enter a valid 11-digit contact number.";
     }
     return "";
 }
 
-function validateSelect($value, $label)
+function validateDepartment($Department)
 {
-    if ($value == "") {
-        return $label . " is required";
+    $ValidDepartments = ["CSE", "EEE", "BBA", "ENGLISH", "OTHER"];
+    if ($Department === "") {
+        return "Please select your department.";
+    }
+    if (!in_array(strtoupper($Department), $ValidDepartments, true)) {
+        return "Select a valid department.";
     }
     return "";
 }
 
-function validateSemester($semester)
+function validateSemester($Semester)
 {
-    if ($semester == "") {
-        return "Semester is required";
+    if ($Semester === "" || !ctype_digit((string)$Semester)) {
+        return "Please enter a valid semester between 1 and 12.";
     }
-    if (!is_numeric($semester) || $semester < 1 || $semester > 12) {
-        return "Semester must be between 1 and 12";
+    $SemInt = (int)$Semester;
+    if ($SemInt < 1 || $SemInt > 12) {
+        return "Please enter a valid semester between 1 and 12.";
     }
     return "";
 }
 
-function validateStatement($statement)
+function validateClub($Club, $db)
 {
-    if ($statement == "") {
-        return "Application statement is required";
+    if ($Club === "") {
+        return "Please choose a club to apply for.";
     }
-    if (strlen($statement) < 20) {
-        return "Statement must be at least 20 characters";
+    if (!$db->clubNameExists($Club)) {
+        return "Please select a valid club.";
     }
     return "";
 }
 
-function validatePassword($password)
+function validateCurrentRole($Role)
 {
-    if ($password == "") {
-        return "Password is required";
+    $ValidRoles = ["member", "volunteer", "executive", "other"];
+    if ($Role === "") {
+        return "Please select your current position.";
     }
-    if (strlen($password) < 8) {
-        return "Password must be at least 8 characters";
-    }
-    
-    if (!preg_match("/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/", $password)) {
-        return "Must include uppercase, lowercase, number, and special character";
+    if (!in_array($Role, $ValidRoles, true)) {
+        return "Select a valid current position.";
     }
     return "";
 }
 
-function validateConfirmPassword($password, $confirmPassword)
+function validateApplyingRole($Role)
 {
-    if ($confirmPassword == "") {
-        return "Please confirm your password";
+    $ValidRoles = ["president", "vice-president", "secretary", "treasurer", "executive"];
+    if ($Role === "") {
+        return "Please select your target executive role.";
     }
-    if ($password !== $confirmPassword) {
-        return "Passwords do not match";
+    if (!in_array($Role, $ValidRoles, true)) {
+        return "Select a valid target executive role.";
     }
     return "";
 }
 
-function validateTerms($terms)
+function validateStatement($Statement)
 {
-    if ($terms != "yes") {
-        return "You must confirm that you are an authorized club member";
+    if ($Statement === "") {
+        return "Please provide an application statement.";
+    }
+    if (strlen($Statement) < 20) {
+        return "Statement must be at least 20 characters long.";
+    }
+    return "";
+}
+
+function validatePassword($Password)
+{
+    $pattern = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,}$/';
+    if ($Password === "") {
+        return "Please create a password.";
+    }
+    if (!preg_match($pattern, $Password)) {
+        return "Password needs 8+ chars with upper, lower, number, and special char.";
+    }
+    return "";
+}
+
+function validateConfirmPassword($Password, $ConfirmPassword)
+{
+    if ($ConfirmPassword === "") {
+        return "Please confirm your password.";
+    }
+    if ($Password !== $ConfirmPassword) {
+        return "Passwords do not match.";
+    }
+    return "";
+}
+
+function validateTerms($Terms)
+{
+    if (!$Terms) {
+        return "You must confirm authorization before submitting.";
     }
     return "";
 }
 
 
-$fullName = "";
-$studentId = "";
-$clubMemberId = "";
-$email = "";
-$phone = "";
-$department = "";
-$semester = "";
-$club = "";
-$currentRole = "";
-$applyingRole = "";
-$statement = "";
-$password = "";
-$confirmPassword = "";
-$terms = "";
+$FullName = "";
+$StudentID = "";
+$ClubMemberID = "";
+$Email = "";
+$Phone = "";
+$Department = "";
+$Semester = "";
+$Club = "";
+$CurrentRole = "";
+$ApplyingRole = "";
+$Statement = "";
+$Password = "";
+$ConfirmPassword = "";
+$Terms = false;
+
+$NameError = "";
+$StudentIDError = "";
+$MemberIDError = "";
+$EmailError = "";
+$PhoneError = "";
+$DepartmentError = "";
+$SemesterError = "";
+$ClubError = "";
+$CurrentRoleError = "";
+$ApplyingRoleError = "";
+$StatementError = "";
+$PasswordError = "";
+$ConfirmPasswordError = "";
+$TermsError = "";
+
+$Message = "";
 
 
-$nameError = "";
-$idError = "";
-$memberIdError = "";
-$emailError = "";
-$phoneError = "";
-$deptError = "";
-$semesterError = "";
-$clubError = "";
-$roleError = "";
-$applyingRoleError = "";
-$statementError = "";
-$passError = "";
-$confirmPassError = "";
-$termsError = "";
+if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST") {
+    $FullName = trim($_POST["fullName"] ?? "");
+    $StudentID = trim($_POST["studentId"] ?? "");
+    $ClubMemberID = trim($_POST["clubMemberId"] ?? "");
+    $Email = trim($_POST["email"] ?? "");
+    $Phone = trim($_POST["phone"] ?? "");
+    $Department = trim($_POST["department"] ?? "");
+    $Semester = trim($_POST["semester"] ?? "");
+    $Club = trim($_POST["club"] ?? "");
+    $CurrentRole = trim($_POST["currentRole"] ?? "");
+    $ApplyingRole = trim($_POST["applyingRole"] ?? "");
+    $Statement = trim($_POST["statement"] ?? "");
+    $Password = $_POST["password"] ?? "";
+    $ConfirmPassword = $_POST["confirmPassword"] ?? "";
+    $Terms = isset($_POST["terms"]);
 
-$successMsg = "";
-
-
-if (isset($_POST["checkStudentId"])) {
-    $studentId = trim($_POST["studentId"] ?? "");
-    $idError = validateStudentId($studentId);
-    if ($idError == "") {
-        $db = new Database();
-        if ($db->userExist($studentId, "", "")) {
-            $idError = "Student ID Already Exist";
-        }
-    }
-    echo $idError == "" ? "<span class='success'>Student ID Available</span>" : $idError;
-    exit();
-}
-
-
-if (isset($_POST["checkMemberId"])) {
-    $clubMemberId = trim($_POST["clubMemberId"] ?? "");
-    $memberIdError = validateClubMemberId($clubMemberId);
-    if ($memberIdError == "") {
-        $db = new Database();
-        if ($db->userExist("", $clubMemberId, "")) {
-            $memberIdError = "Club Member ID Already Exist";
-        }
-    }
-    echo $memberIdError == "" ? "<span class='success'>Club Member ID Available</span>" : $memberIdError;
-    exit();
-}
-
-
-if (isset($_POST["checkEmail"])) {
-    $email = trim($_POST["email"] ?? "");
-    $emailError = validateEmail($email);
-    if ($emailError == "") {
-        $db = new Database();
-        if ($db->userExist("", "", $email)) {
-            $emailError = "Email Already Exist";
-        }
-    }
-    echo $emailError == "" ? "<span class='success'>Email Available</span>" : $emailError;
-    exit();
-}
-
-
-if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
-    $fullName        = trim($_POST["fullName"] ?? "");
-    $studentId       = trim($_POST["studentId"] ?? "");
-    $clubMemberId    = trim($_POST["clubMemberId"] ?? "");
-    $email           = trim($_POST["email"] ?? "");
-    $phone           = trim($_POST["phone"] ?? "");
-    $department      = trim($_POST["department"] ?? "");
-    $semester        = trim($_POST["semester"] ?? "");
-    $club            = trim($_POST["club"] ?? "");
-    $currentRole     = trim($_POST["currentRole"] ?? "");
-    $applyingRole    = trim($_POST["applyingRole"] ?? "");
-    $statement       = trim($_POST["statement"] ?? "");
-    $password        = $_POST["password"] ?? "";
-    $confirmPassword = $_POST["confirmPassword"] ?? "";
-    $terms           = $_POST["terms"] ?? "";
-
-    $nameError         = validateFullName($fullName);
-    $idError           = validateStudentId($studentId);
-    $memberIdError     = validateClubMemberId($clubMemberId);
-    $emailError        = validateEmail($email);
-    $phoneError        = validatePhone($phone);
-    $deptError         = validateSelect($department, "Department");
-    $semesterError     = validateSemester($semester);
-    $clubError         = validateSelect($club, "Club");
-    $roleError         = validateSelect($currentRole, "Current position");
-    $applyingRoleError = validateSelect($applyingRole, "Executive position");
-    $statementError    = validateStatement($statement);
-    $passError         = validatePassword($password);
-    $confirmPassError  = validateConfirmPassword($password, $confirmPassword);
-    $termsError        = validateTerms($terms);
+    $NameError = validateName($FullName);
+    $StudentIDError = validateStudentID($StudentID);
+    $MemberIDError = validateClubMemberID($ClubMemberID);
+    $EmailError = validateEmail($Email);
+    $PhoneError = validatePhone($Phone);
+    $DepartmentError = validateDepartment($Department);
+    $SemesterError = validateSemester($Semester);
+    $ClubError = validateClub($Club, $db);
+    $CurrentRoleError = validateCurrentRole($CurrentRole);
+    $ApplyingRoleError = validateApplyingRole($ApplyingRole);
+    $StatementError = validateStatement($Statement);
+    $PasswordError = validatePassword($Password);
+    $ConfirmPasswordError = validateConfirmPassword($Password, $ConfirmPassword);
+    $TermsError = validateTerms($Terms);
 
     if (
-        $nameError == "" && $idError == "" && $memberIdError == "" &&
-        $emailError == "" && $phoneError == "" && $deptError == "" &&
-        $semesterError == "" && $clubError == "" && $roleError == "" &&
-        $applyingRoleError == "" && $statementError == "" &&
-        $passError == "" && $confirmPassError == "" && $termsError == ""
+        $NameError === "" &&
+        $StudentIDError === "" &&
+        $MemberIDError === "" &&
+        $EmailError === "" &&
+        $PhoneError === "" &&
+        $DepartmentError === "" &&
+        $SemesterError === "" &&
+        $ClubError === "" &&
+        $CurrentRoleError === "" &&
+        $ApplyingRoleError === "" &&
+        $StatementError === "" &&
+        $PasswordError === "" &&
+        $ConfirmPasswordError === "" &&
+        $TermsError === ""
     ) {
-        $db = new Database();
-
-        if ($db->userExist($studentId, "", "")) {
-            $idError = "Student ID already exists";
-        } elseif ($db->userExist("", $clubMemberId, "")) {
-            $memberIdError = "Club Member ID already exists";
-        } elseif ($db->userExist("", "", $email)) {
-            $emailError = "Email already exists";
-        } elseif ($db->createUser($fullName, $studentId, $clubMemberId, $email, $phone, $department, (int)$semester, $club, $currentRole, $applyingRole, $statement, $password)) {
-            $_SESSION["executive_name"]  = $fullName;
-            $_SESSION["executive_email"] = $email;
-            setcookie("executive_user", $fullName, time() + 3600, "/");
-
-            echo "<script>
-                alert('Registration submitted successfully!');
-                window.location.href = 'login.php';
-            </script>";
-            exit();
+        if ($db->emailExists($Email)) {
+            $EmailError = "Email is already registered.";
+        } elseif ($db->studentIdExists($StudentID)) {
+            $StudentIDError = "Student ID is already registered.";
+        } elseif ($ClubMemberID !== "" && !$db->clubMembershipExists($ClubMemberID)) {
+            $MemberIDError = "Club Member ID not found. Register as a club member first (Eg. CM-1002).";
+        } elseif ($ClubMemberID !== "" && $db->clubMemberIdTaken($ClubMemberID)) {
+            $MemberIDError = "This Club Member ID is already registered as an executive.";
         } else {
-            $emailError = "Registration failed. Please try again.";
+            $data = [
+                "fullName" => $FullName,
+                "studentId" => $StudentID,
+                "clubMemberId" => $ClubMemberID !== "" ? $ClubMemberID : null,
+                "email" => $Email,
+                "phone" => $Phone,
+                "department" => strtoupper($Department),
+                "semester" => (int)$Semester,
+                "club" => $Club,
+                "currentRole" => $CurrentRole,
+                "applyingRole" => $ApplyingRole,
+                "statement" => $Statement,
+                "password" => $Password,
+            ];
+
+            if ($db->registerExecutive($data)) {
+                $Message = "Executive registration submitted successfully! Your account is pending activation.";
+                $FullName = "";
+                $StudentID = "";
+                $ClubMemberID = "";
+                $Email = "";
+                $Phone = "";
+                $Department = "";
+                $Semester = "";
+                $Club = "";
+                $CurrentRole = "";
+                $ApplyingRole = "";
+                $Statement = "";
+                $Terms = false;
+            } else {
+                $Message = "Executive registration failed!";
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 <?php
-include __DIR__ . "/../../Controller/executive/registrationController.php";
+include "../../Controller/executive/registrationController.php";
+$clubs = $db->getClubs();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -12,7 +13,6 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
 <body>
 
     <div class="Container">
-
         <div class="box">
 
             <div class="header">
@@ -22,41 +22,39 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
                 <p>Register your account as a university club executive</p>
             </div>
 
-       
-
-            <form method="post" action="" onsubmit="return validate_registration()">
+            <form method="POST" action="" onsubmit="return validate_registration();">
 
                 <fieldset class="form-fieldset">
                     <legend>Personal Information</legend>
 
                     <div class="form-group">
                         <label for="fullName">Full Name:</label>
-                        <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" value="<?php echo htmlspecialchars($fullName); ?>">
-                        <p id="nameError" class="error"><?php echo $nameError; ?></p>
+                        <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" value="<?php echo htmlspecialchars($FullName); ?>">
+                        <p id="nameError" class="error"><?php echo htmlspecialchars($NameError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="studentId">Student ID:</label>
-                        <input type="text" id="studentId" name="studentId" placeholder="e.g. 2X-XXXXX-X" value="<?php echo htmlspecialchars($studentId); ?>" onblur="checkStudentId()">
-                        <p id="idError" class="error"><?php echo $idError; ?></p>
+                        <input type="text" id="studentId" name="studentId" placeholder="e.g. 24-12345-1" value="<?php echo htmlspecialchars($StudentID); ?>" onblur="checkStudentIdAjax();">
+                        <p id="idError" class="error"><?php echo htmlspecialchars($StudentIDError); ?></p>
                     </div>
 
                     <div class="form-group">
-                        <label for="clubMemberId">Club Member ID:</label>
-                        <input type="text" id="clubMemberId" name="clubMemberId" placeholder="e.g. CM-1024" value="<?php echo htmlspecialchars($clubMemberId); ?>" onblur="checkMemberId()">
-                        <p id="memberIdError" class="error"><?php echo $memberIdError; ?></p>
+                        <label for="clubMemberId">Club Member ID (Optional):</label>
+                        <input type="text" id="clubMemberId" name="clubMemberId" placeholder="e.g. CM-1002 (optional)" value="<?php echo htmlspecialchars($ClubMemberID); ?>" onblur="checkMemberIdAjax();">
+                        <p id="memberIdError" class="error"><?php echo htmlspecialchars($MemberIDError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="email">University Email:</label>
-                        <input type="email" id="email" name="email" placeholder="name@aiub.edu" value="<?php echo htmlspecialchars($email); ?>" onblur="checkEmail()">
-                        <p id="emailError" class="error"><?php echo $emailError; ?></p>
+                        <input type="email" id="email" name="email" placeholder="name@aiub.edu" value="<?php echo htmlspecialchars($Email); ?>" onblur="checkEmailAjax();">
+                        <p id="emailError" class="error"><?php echo htmlspecialchars($EmailError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="phone">Contact Number:</label>
-                        <input type="tel" id="phone" name="phone" placeholder="Enter your contact number" value="<?php echo htmlspecialchars($phone); ?>">
-                        <p id="phoneError" class="error"><?php echo $phoneError; ?></p>
+                        <input type="tel" id="phone" name="phone" placeholder="01XXXXXXXXX" value="<?php echo htmlspecialchars($Phone); ?>">
+                        <p id="phoneError" class="error"><?php echo htmlspecialchars($PhoneError); ?></p>
                     </div>
                 </fieldset>
 
@@ -67,19 +65,19 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
                         <label for="department">Department:</label>
                         <select id="department" name="department">
                             <option value="">-- Select Department --</option>
-                            <option value="cse" <?php echo ($department == "cse") ? "selected" : ""; ?>>Computer Science and Engineering</option>
-                            <option value="eee" <?php echo ($department == "eee") ? "selected" : ""; ?>>Electrical and Electronic Engineering</option>
-                            <option value="bba" <?php echo ($department == "bba") ? "selected" : ""; ?>>Business Administration</option>
-                            <option value="english" <?php echo ($department == "english") ? "selected" : ""; ?>>English</option>
-                            <option value="other" <?php echo ($department == "other") ? "selected" : ""; ?>>Other</option>
+                            <option value="CSE" <?= strtoupper($Department) === "CSE" ? "selected" : "" ?>>Computer Science and Engineering</option>
+                            <option value="EEE" <?= strtoupper($Department) === "EEE" ? "selected" : "" ?>>Electrical and Electronic Engineering</option>
+                            <option value="BBA" <?= strtoupper($Department) === "BBA" ? "selected" : "" ?>>Business Administration</option>
+                            <option value="English" <?= strtoupper($Department) === "ENGLISH" ? "selected" : "" ?>>English</option>
+                            <option value="Other" <?= strtoupper($Department) === "OTHER" ? "selected" : "" ?>>Other</option>
                         </select>
-                        <p id="deptError" class="error"><?php echo $deptError; ?></p>
+                        <p id="deptError" class="error"><?php echo htmlspecialchars($DepartmentError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="semester">Current Semester (1 - 12):</label>
-                        <input type="number" id="semester" name="semester" min="1" max="12" placeholder="Enter semester (1 to 12)" value="<?php echo htmlspecialchars($semester); ?>">
-                        <p id="semesterError" class="error"><?php echo $semesterError; ?></p>
+                        <input type="number" id="semester" name="semester" min="1" max="12" placeholder="Enter semester (1 to 12)" value="<?php echo htmlspecialchars($Semester); ?>">
+                        <p id="semesterError" class="error"><?php echo htmlspecialchars($SemesterError); ?></p>
                     </div>
                 </fieldset>
 
@@ -90,43 +88,46 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
                         <label for="club">Applying For Club:</label>
                         <select id="club" name="club">
                             <option value="">-- Choose Your Club --</option>
-                            <option value="programming" <?php echo ($club == "programming") ? "selected" : ""; ?>>Programming Club</option>
-                            <option value="robotics" <?php echo ($club == "robotics") ? "selected" : ""; ?>>Robotics Club</option>
-                            <option value="photography" <?php echo ($club == "photography") ? "selected" : ""; ?>>Photography Club</option>
-                            <option value="debating" <?php echo ($club == "debating") ? "selected" : ""; ?>>Debating Society</option>
+                            <?php foreach ($clubs as $clubRow): ?>
+                                <option
+                                    value="<?= htmlspecialchars($clubRow["club_name"]) ?>"
+                                    <?= $Club === $clubRow["club_name"] ? "selected" : "" ?>>
+                                    <?= htmlspecialchars($clubRow["club_name"]) ?>
+                                </option>
+                            <?php endforeach; ?>
                         </select>
-                        <p id="clubError" class="error"><?php echo $clubError; ?></p>
+                        <p id="clubError" class="error"><?php echo htmlspecialchars($ClubError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="currentRole">Current Position in Club:</label>
                         <select id="currentRole" name="currentRole">
                             <option value="">-- Select Current Position --</option>
-                            <option value="member" <?php echo ($currentRole == "member") ? "selected" : ""; ?>>General Member</option>
-                            <option value="volunteer" <?php echo ($currentRole == "volunteer") ? "selected" : ""; ?>>Volunteer</option>
-                            <option value="executive" <?php echo ($currentRole == "executive") ? "selected" : ""; ?>>Executive</option>
-                            <option value="other" <?php echo ($currentRole == "other") ? "selected" : ""; ?>>Other</option>
+                            <option value="member" <?= $CurrentRole === "member" ? "selected" : "" ?>>General Member</option>
+                            <option value="volunteer" <?= $CurrentRole === "volunteer" ? "selected" : "" ?>>Volunteer</option>
+                            <option value="executive" <?= $CurrentRole === "executive" ? "selected" : "" ?>>Executive</option>
+                            <option value="other" <?= $CurrentRole === "other" ? "selected" : "" ?>>Other</option>
                         </select>
-                        <p id="roleError" class="error"><?php echo $roleError; ?></p>
+                        <p id="roleError" class="error"><?php echo htmlspecialchars($CurrentRoleError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="applyingRole">Applying For Executive Position:</label>
                         <select id="applyingRole" name="applyingRole">
                             <option value="">-- Select Target Executive Role --</option>
-                            <option value="president" <?php echo ($applyingRole == "president") ? "selected" : ""; ?>>President</option>
-                            <option value="vice-president" <?php echo ($applyingRole == "vice-president") ? "selected" : ""; ?>>Vice President</option>
-                            <option value="secretary" <?php echo ($applyingRole == "secretary") ? "selected" : ""; ?>>General Secretary</option>
-                            <option value="treasurer" <?php echo ($applyingRole == "treasurer") ? "selected" : ""; ?>>Treasurer</option>
-                            <option value="executive" <?php echo ($applyingRole == "executive") ? "selected" : ""; ?>>Executive Member</option>
+                            <option value="president" <?= $ApplyingRole === "president" ? "selected" : "" ?>>President</option>
+                            <option value="vice-president" <?= $ApplyingRole === "vice-president" ? "selected" : "" ?>>Vice President</option>
+                            <option value="secretary" <?= $ApplyingRole === "secretary" ? "selected" : "" ?>>General Secretary</option>
+                            <option value="treasurer" <?= $ApplyingRole === "treasurer" ? "selected" : "" ?>>Treasurer</option>
+                            <option value="executive" <?= $ApplyingRole === "executive" ? "selected" : "" ?>>Executive Member</option>
                         </select>
-                        <p id="applyingRoleError" class="error"><?php echo $applyingRoleError; ?></p>
+                        <p id="applyingRoleError" class="error"><?php echo htmlspecialchars($ApplyingRoleError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="statement">Application Statement (Why you want to be executive):</label>
-                        <textarea id="statement" name="statement" rows="4" placeholder="Write a brief statement about your vision and motivation..."><?php echo htmlspecialchars($statement); ?></textarea>
-                        <p id="statementError" class="error"><?php echo $statementError; ?></p>
+                        <textarea id="statement" name="statement" rows="4" placeholder="Write a brief statement about your vision and motivation..."><?php echo htmlspecialchars($Statement); ?></textarea>
+                        <p id="statementError" class="error"><?php echo htmlspecialchars($StatementError); ?></p>
                     </div>
                 </fieldset>
 
@@ -135,24 +136,30 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
 
                     <div class="form-group">
                         <label for="password">Create Password:</label>
-                        <input type="password" id="password" name="password" placeholder="Min 8 chars: A-Z, a-z, 0-9, symbol">
-                        <p id="passError" class="error"><?php echo $passError; ?></p>
+                        <input type="password" id="password" name="password" placeholder="8+ chars, upper, lower, number, symbol">
+                        <p id="passError" class="error"><?php echo htmlspecialchars($PasswordError); ?></p>
                     </div>
 
                     <div class="form-group">
                         <label for="confirmPassword">Confirm Password:</label>
                         <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password">
-                        <p id="confirmPassError" class="error"><?php echo $confirmPassError; ?></p>
+                        <p id="confirmPassError" class="error"><?php echo htmlspecialchars($ConfirmPasswordError); ?></p>
                     </div>
                 </fieldset>
 
                 <div class="form-options">
                     <div class="remember-me">
-                        <input type="checkbox" id="terms" name="terms" value="yes" <?php echo ($terms == "yes") ? "checked" : ""; ?>>
+                        <input type="checkbox" id="terms" name="terms" value="yes" <?= $Terms ? "checked" : "" ?>>
                         <label for="terms">I confirm that I am an authorized club member applying for executive office.</label>
                     </div>
-                    <p id="termsError" class="error" style="clear: both;"><?php echo $termsError; ?></p>
+                    <p id="termsError" class="error" style="clear: both;"><?php echo htmlspecialchars($TermsError); ?></p>
                 </div>
+
+                <?php if ($Message !== ""): ?>
+                    <p id="RegistrationMessage" style="text-align: center; font-weight: bold; margin-bottom: 12px; color: <?= strpos($Message, "successfully") !== false ? "green" : "red" ?>;">
+                        <?php echo htmlspecialchars($Message); ?>
+                    </p>
+                <?php endif; ?>
 
                 <div class="form-actions">
                     <input type="submit" value="Register Account" class="btn-primary">
@@ -164,13 +171,15 @@ include __DIR__ . "/../../Controller/executive/registrationController.php";
             <div class="footer">
                 <p>
                     Already have an account?
-                    <a href="login.html">Sign In</a>
+                    <a href="login.php">Sign In</a>
+                    |
+                    <a href="../../index.html">Home</a>
                 </p>
             </div>
 
         </div>
-
     </div>
-   <script src="../../js/pages/executive/registration.js"></script>
+
+    <script src="../../js/pages/executive/registration.js"></script>
 </body>
 </html>
