@@ -1,11 +1,11 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+	session_start();
 }
 
 session_unset();
 session_destroy();
 
-header("Location: ../../pages/executive/login.php");
+header("Location: ../../View/pages/executive/login.php");
 exit();
 ?>
