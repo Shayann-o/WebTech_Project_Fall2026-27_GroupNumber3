@@ -1,80 +1,157 @@
 
 <?php
-require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
-
 session_start();
 
-$EventError = "";
-$VolunteerError = "";
-$DateError = "";
-$ResponsibilityError = "";
-$Message = "";
+require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
 
-if(empty($_SESSION["logged_in"]))
+if (
+    !isset($_SESSION["logged_in"]) ||
+    $_SESSION["logged_in"] !== true ||
+    !isset($_SESSION["coordinator_id"])
+)
 {
-    header("Location: ../../View/Pages/event_coordinator/login.html");
+    header("Location: ../../View/Pages/event_coordinator/login.php");
     exit();
 }
 
-if(($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
+if ($_SERVER["REQUEST_METHOD"] !== "POST")
 {
-    $EventID = trim($_POST["event_id"] ?? "");
-    $VolunteerID = trim($_POST["volunteer_id"] ?? "");
-    $AssignmentDate = trim($_POST["assignment_date"] ?? "");
-    $Responsibility = trim($_POST["responsibility"] ?? "");
-    $Notes = trim($_POST["notes"] ?? "");
+    header("Location: ../../View/Pages/event_coordinator/volunteer_assignment.php");
+    exit();
+}
 
-    if($EventID == "" ||
-       filter_var($EventID, FILTER_VALIDATE_INT) === false)
+$db = new Database();
+
+if (!$db->isCoordinatorActive($_SESSION["coordinator_id"]))
+{
+    session_unset();
+    session_destroy();
+
+    header("Location: ../../View/Pages/event_coordinator/login.php");
+    exit();
+}
+
+$EventID = trim($_POST["event_id"] ?? "");
+$VolunteerID = trim($_POST["volunteer_id"] ?? "");
+$AssignmentDate = trim($_POST["assignment_date"] ?? "");
+$Responsibility = trim($_POST["responsibility"] ?? "");
+$Notes = trim($_POST["notes"] ?? "");
+
+function validateEventID($EventID)
+{
+    if ($EventID == "")
     {
-        $EventError = "Event Is Required";
+        return "Event Is Required";
     }
 
-    if($VolunteerID == "" ||
-       filter_var($VolunteerID, FILTER_VALIDATE_INT) === false)
+    if (filter_var($EventID, FILTER_VALIDATE_INT) === false)
     {
-        $VolunteerError = "Volunteer Is Required";
+        return "Enter a Valid Event";
     }
 
-    if($AssignmentDate == "" || strtotime($AssignmentDate) === false)
+    return "";
+}
+
+function validateVolunteerID($VolunteerID)
+{
+    if ($VolunteerID == "")
     {
-        $DateError = "Assignment Date Is Required";
+        return "Volunteer Is Required";
     }
 
-    if(!in_array($Responsibility, [
+    if (filter_var($VolunteerID, FILTER_VALIDATE_INT) === false)
+    {
+        return "Enter a Valid Volunteer";
+    }
+
+    return "";
+}
+
+function validateAssignmentDate($AssignmentDate)
+{
+    if ($AssignmentDate == "")
+    {
+        return "Assignment Date Is Required";
+    }
+
+    $DateObject = DateTime::createFromFormat("!Y-m-d", $AssignmentDate);
+
+    if (!$DateObject || $DateObject->format("Y-m-d") !== $AssignmentDate)
+    {
+        return "Enter a Valid Assignment Date";
+    }
+
+    return "";
+}
+
+function validateResponsibility($Responsibility)
+{
+    $ValidResponsibilities = [
         "Registration Desk",
         "Guest Assistance",
         "Event Setup",
         "Technical Support",
         "Crowd Management"
-    ]))
+    ];
+
+    if (!in_array($Responsibility, $ValidResponsibilities, true))
     {
-        $ResponsibilityError = "Select a Valid Responsibility";
+        return "Select a Valid Responsibility";
     }
 
-    if($EventError == "" &&
-       $VolunteerError == "" &&
-       $DateError == "" &&
-       $ResponsibilityError == "")
-    {
-        $db = new Database();
+    return "";
+}
 
-        if($db->assignVolunteer(
+$EventError = validateEventID($EventID);
+$VolunteerError = validateVolunteerID($VolunteerID);
+$DateError = validateAssignmentDate($AssignmentDate);
+$ResponsibilityError = validateResponsibility($Responsibility);
+
+if (
+    $EventError != "" ||
+    $VolunteerError != "" ||
+    $DateError != "" ||
+    $ResponsibilityError != ""
+)
+{
+    $_SESSION["coord_volunteer_errors"] = [
+        "EventError" => $EventError,
+        "VolunteerError" => $VolunteerError,
+        "DateError" => $DateError,
+        "ResponsibilityError" => $ResponsibilityError
+    ];
+
+    $_SESSION["coord_volunteer_old"] = [
+        "event_id" => $EventID,
+        "volunteer_id" => $VolunteerID,
+        "assignment_date" => $AssignmentDate,
+        "responsibility" => $Responsibility,
+        "notes" => $Notes
+    ];
+}
+else
+{
+    if (
+        $db->assignVolunteer(
             $_SESSION["coordinator_id"],
-            $EventID,
-            $VolunteerID,
+            (int) $EventID,
+            (int) $VolunteerID,
             $AssignmentDate,
             $Responsibility,
             $Notes
-        ))
-        {
-            header("Location: ../../View/Pages/event_coordinator/volunteer_assignment.html");
-            exit();
-        }
-        else
-        {
-            $Message = "Volunteer Assignment Failed";
-        }
+        )
+    )
+    {
+        $_SESSION["coord_volunteer_message"] = "Volunteer Assigned Successfully!";
+        $_SESSION["coord_volunteer_message_type"] = "success";
+    }
+    else
+    {
+        $_SESSION["coord_volunteer_message"] = "Volunteer Assignment Failed!";
+        $_SESSION["coord_volunteer_message_type"] = "error";
     }
 }
+
+header("Location: ../../View/Pages/event_coordinator/volunteer_assignment.php");
+exit();
 ?>

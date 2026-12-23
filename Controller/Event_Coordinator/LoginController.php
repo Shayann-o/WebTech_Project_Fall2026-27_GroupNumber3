@@ -4,14 +4,16 @@ require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
 
 session_start();
 
+$db = new Database();
+
 function validateEmail($Email)
 {
-    if($Email == "")
+    if ($Email == "")
     {
         return "Email Is Required";
     }
 
-    if(!filter_var($Email, FILTER_VALIDATE_EMAIL))
+    if (!filter_var($Email, FILTER_VALIDATE_EMAIL))
     {
         return "Enter a Valid Email Address";
     }
@@ -21,14 +23,9 @@ function validateEmail($Email)
 
 function validatePassword($Password)
 {
-    if($Password == "")
+    if ($Password == "")
     {
         return "Password Is Required";
-    }
-
-    if(strlen($Password) < 8)
-    {
-        return "Password Must be at least 8 characters";
     }
 
     return "";
@@ -40,36 +37,87 @@ $Password = "";
 $EmailError = "";
 $PasswordError = "";
 $Message = "";
+$Remember = false;
 
-if(($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
+if (isset($_COOKIE["remember_coordinator"]))
+{
+    $Email = $_COOKIE["remember_coordinator"];
+    $Remember = true;
+}
+
+if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
 {
     $Email = trim($_POST["email"] ?? "");
     $Password = $_POST["password"] ?? "";
 
+    if (isset($_POST["remember"]))
+    {
+        $Remember = true;
+    }
+    else
+    {
+        $Remember = false;
+    }
+
     $EmailError = validateEmail($Email);
     $PasswordError = validatePassword($Password);
 
-    if($EmailError == "" && $PasswordError == "")
+    if ($EmailError == "" && $PasswordError == "")
     {
-        $db = new Database();
-
         $Coordinator = $db->loginCoordinator($Email, $Password);
 
-        if($Coordinator)
+        if ($Coordinator)
         {
-            session_regenerate_id(true);
+            if ($Coordinator["account_status"] === "Pending")
+            {
+                $Message = "Your account is pending approval. Please wait for an Executive to activate your account.";
+            }
+            elseif ($Coordinator["account_status"] === "Deactivated")
+            {
+                $Message = "Your account is not active";
+            }
+            else
+            {
+                session_unset();
+                session_regenerate_id(true);
 
-            $_SESSION["logged_in"] = true;
-            $_SESSION["coordinator_id"] = $Coordinator["id"];
-            $_SESSION["coordinator_name"] = $Coordinator["full_name"];
-            $_SESSION["club_name"] = $Coordinator["club_name"];
+                $_SESSION["logged_in"] = true;
+                $_SESSION["coordinator_id"] = $Coordinator["id"];
+                $_SESSION["coordinator_name"] = $Coordinator["full_name"];
+                $_SESSION["name"] = $Coordinator["full_name"];
+                $_SESSION["email"] = $Coordinator["email"];
+                $_SESSION["club_id"] = $Coordinator["club_id"];
+                $_SESSION["club_name"] = $Coordinator["club_name"];
 
-            header("Location: ../../View/Pages/event_coordinator/dashboard.php");
-            exit();
+                if ($Remember == true)
+                {
+                    setcookie(
+                        "remember_coordinator",
+                        $Email,
+                        time() + 86400 * 3,
+                        "/",
+                        "",
+                        false,
+                        true
+                    );
+                }
+                else
+                {
+                    setcookie(
+                        "remember_coordinator",
+                        $Email,
+                        time() - 86400,
+                        "/"
+                    );
+                }
+
+                header("Location: dashboard.php");
+                exit();
+            }
         }
         else
         {
-            $Message = "Login Not Okay";
+            $Message = "Incorrect Email or Password";
         }
     }
 }
