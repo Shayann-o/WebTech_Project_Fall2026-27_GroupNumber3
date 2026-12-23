@@ -4,13 +4,8 @@ session_start();
 
 require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
 
-if (
-    !isset($_SESSION["logged_in"]) ||
-    $_SESSION["logged_in"] !== true ||
-    !isset($_SESSION["coordinator_id"])
-)
-{
-    header("Location: ../../View/Pages/event_coordinator/login.php");
+if (empty($_SESSION["coordinator_id"])) {
+    header("Location: login.php");
     exit();
 }
 
