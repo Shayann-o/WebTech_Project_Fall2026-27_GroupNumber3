@@ -125,11 +125,6 @@ function validateRequestedAmount($Amount)
         return "Enter a Valid Requested Budget Amount";
     }
 
-    if ($Amount > 9999999999.99)
-    {
-        return "Requested Amount Is Too Large";
-    }
-
     return "";
 }
 
