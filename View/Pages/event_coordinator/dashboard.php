@@ -344,113 +344,118 @@ unset($_SESSION["coord_event_message_type"]);
                 </div>
 
                 <fieldset class="event-fieldset">
+<legend>Current Events</legend>
 
-                    <legend>Current Events</legend>
+<?php if (empty($events)) { ?>
 
-                    <?php if (empty($events)): ?>
+    <p>
+        No events have been created yet.
+    </p>
 
+<?php } else { ?>
+
+    <?php foreach ($events as $event) { ?>
+
+        <div class="ongoing-event">
+
+            <h3>
+                <?php echo htmlspecialchars($event["event_name"]); ?>
+            </h3>
+
+            <p>
+                <b>Type:</b>
+                <?php echo htmlspecialchars($event["event_type"]); ?>
+            </p>
+
+            <p>
+                <b>Date:</b>
+                <?php echo date("d F Y", strtotime($event["event_date"])); ?>
+            </p>
+
+            <p>
+                <b>Time:</b>
+                <?php echo date("h:i A", strtotime($event["event_time"])); ?>
+            </p>
+
+            <p>
+                <b>Venue:</b>
+                <?php echo htmlspecialchars($event["venue"]); ?>
+            </p>
+
+            <p>
+                <b>Participant Limit:</b>
+                <?php echo htmlspecialchars($event["participant_limit"]); ?>
+            </p>
+
+            <p>
+                <b>Guest Information:</b>
+                <?php
+                if (!empty($event["guest_details"])) {
+                    echo htmlspecialchars($event["guest_details"]);
+                } else {
+                    echo "Not specified";
+                }
+                ?>
+            </p>
+
+            <p>
+                <b>Description:</b>
+                <?php
+                if (!empty($event["description"])) {
+                    echo htmlspecialchars($event["description"]);
+                } else {
+                    echo "No description provided";
+                }
+                ?>
+            </p>
+
+            <p>
+                <b>Status:</b>
+                <?php
+                if (($event["status"] ?? "") === "Pending Approval") {
+                    echo "Pending Approval (Hidden from Members until approved)";
+                } elseif (($event["status"] ?? "") === "Rejected") {
+                    echo "Rejected (Unavailable to Members)";
+                } elseif (($event["status"] ?? "") === "Cancelled") {
+                    echo "Cancelled";
+                } elseif ($event["event_date"] == date("Y-m-d")) {
+                    echo "Today";
+                } elseif ($event["event_date"] > date("Y-m-d")) {
+                    echo "Upcoming";
+                } else {
+                    echo "Completed";
+                }
+                ?>
+            </p>
+
+            <?php if (!empty($event["budget_request_id"])) { ?>
+                <div style="margin-top: 12px; padding: 12px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 5px;">
+                    <p>
+                        <b>Budget Request Status:</b>
+                        <?php echo htmlspecialchars($event["budget_status"]); ?>
+                    </p>
+                    <p>
+                        <b>Requested Amount:</b>
+                        ৳ <?php echo number_format($event["requested_amount"], 2); ?>
+                    </p>
+                    <?php if ($event["budget_status"] === "Approved" && $event["approved_amount"] !== null) { ?>
                         <p>
-                            No events have been created yet.
+                            <b>Approved Amount:</b>
+                            ৳ <?php echo number_format($event["approved_amount"], 2); ?>
                         </p>
+                    <?php } ?>
+                    <p>
+                        <b>Justification:</b>
+                        <?php echo htmlspecialchars($event["budget_description"]); ?>
+                    </p>
+                </div>
+            <?php } ?>
 
-                    <?php else: ?>
+        </div>
 
-                        <?php foreach ($events as $event): ?>
+    <?php } ?>
 
-                            <div class="ongoing-event">
-
-                                <h3>
-                                    <?php echo htmlspecialchars($event["event_name"]); ?>
-                                </h3>
-
-                                <p>
-                                    <b>Type:</b>
-                                    <?php echo htmlspecialchars($event["event_type"]); ?>
-                                </p>
-
-                                <p>
-                                    <b>Date:</b>
-                                    <?php echo date("d F Y", strtotime($event["event_date"])); ?>
-                                </p>
-
-                                <p>
-                                    <b>Time:</b>
-                                    <?php echo date("h:i A", strtotime($event["event_time"])); ?>
-                                </p>
-
-                                <p>
-                                    <b>Venue:</b>
-                                    <?php echo htmlspecialchars($event["venue"]); ?>
-                                </p>
-
-                                <p>
-                                    <b>Participant Limit:</b>
-                                    <?php echo htmlspecialchars($event["participant_limit"]); ?>
-                                </p>
-
-                                <p>
-                                    <b>Guest Information:</b>
-                                    <?php echo htmlspecialchars(
-                                    	!empty($event["guest_details"])
-                                    		? $event["guest_details"]
-                                    		: "Not specified",
-                                    ); ?>
-                                </p>
-
-                                <p>
-                                    <b>Description:</b>
-                                    <?php echo htmlspecialchars(
-                                    	!empty($event["description"])
-                                    		? $event["description"]
-                                    		: "No description provided",
-                                    ); ?>
-                                </p>
-
-                                <p>
-                                    <b>Status:</b>
-                                    <?php if (($event["status"] ?? "") === "Pending Approval") {
-                                    	echo "Pending Approval (Hidden from Members until approved)";
-                                    } elseif (($event["status"] ?? "") === "Rejected") {
-                                    	echo "Rejected (Unavailable to Members)";
-                                    } elseif (($event["status"] ?? "") === "Cancelled") {
-                                    	echo "Cancelled";
-                                    } elseif ($event["event_date"] == date("Y-m-d")) {
-                                    	echo "Today";
-                                    } elseif ($event["event_date"] > date("Y-m-d")) {
-                                    	echo "Upcoming";
-                                    } else {
-                                    	echo "Completed";
-                                    } ?>
-                                </p>
-
-                                <?php if (!empty($event["budget_request_id"])): ?>
-                                    <div style="margin-top: 12px; padding: 12px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 5px;">
-                                        <p>
-                                            <b>Budget Request Status:</b>
-                                            <?= htmlspecialchars($event["budget_status"]) ?>
-                                        </p>
-                                        <p>
-                                            <b>Requested Amount:</b>
-                                            ৳ <?= number_format($event["requested_amount"], 2) ?>
-                                        </p>
-                                        <?php if ($event["budget_status"] === "Approved" && $event["approved_amount"] !== null): ?>
-                                            <p>
-                                                <b>Approved Amount:</b>
-                                                ৳ <?= number_format($event["approved_amount"], 2) ?>
-                                            </p>
-                                        <?php endif; ?>
-                                        <p>
-                                            <b>Justification:</b>
-                                            <?= htmlspecialchars($event["budget_description"]) ?>
-                                        </p>
-                                    </div>
-                                <?php endif; ?>
-
-                            </div>
-
-                        <?php endforeach; ?>
-
-                    <?php endif; ?>
+<?php } ?>
 
                 </fieldset>
 
