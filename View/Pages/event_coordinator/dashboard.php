@@ -14,7 +14,15 @@ if (
 
 $db = new Database();
 
-$events = $db->getEvents($_SESSION["coordinator_id"]);
+// Live account status check
+if (!$db->isCoordinatorActive($_SESSION["coordinator_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: login.php");
+	exit();
+}
+
+$events = $db->getEventsWithBudgetStatus($_SESSION["coordinator_id"]);
 $CoordinatorName = $_SESSION["coordinator_name"] ?? ($_SESSION["name"] ?? "");
 $ClubName = $_SESSION["club_name"] ?? "";
 
@@ -22,6 +30,7 @@ $Errors = $_SESSION["coord_event_errors"] ?? [];
 $Old = $_SESSION["coord_event_old"] ?? [];
 $Message = $_SESSION["coord_event_message"] ?? "";
 $MessageType = $_SESSION["coord_event_message_type"] ?? "";
+$RequestBudgetChecked = !empty($Old["request_budget"]);
 
 unset($_SESSION["coord_event_errors"]);
 unset($_SESSION["coord_event_old"]);
@@ -127,6 +136,7 @@ unset($_SESSION["coord_event_message_type"]);
                     action="../../../Controller/Event_Coordinator/EventController.php"
                     method="POST"
                 >
+                    <input type="hidden" name="action" value="create_event">
 
                     <div class="form-group">
 
@@ -257,6 +267,49 @@ unset($_SESSION["coord_event_message_type"]);
                             placeholder="Describe your event..."
                         ><?= htmlspecialchars($Old["description"] ?? "") ?></textarea>
 
+                        <!-- Optional Event Budget Request -->
+                        <div style="margin-top: 18px; display: flex; align-items: center; gap: 10px;">
+                            <input
+                                type="checkbox"
+                                id="request-budget"
+                                name="request_budget"
+                                value="1"
+                                style="width: auto; margin: 0;"
+                                onchange="toggleBudgetFields()"
+                                <?= $RequestBudgetChecked ? "checked" : "" ?>
+                            >
+                            <label for="request-budget" style="margin: 0; cursor: pointer;">
+                                Request budget for this event
+                            </label>
+                        </div>
+
+                        <div id="budget-request-fields" style="margin-top: 15px; padding: 16px; background-color: #ffffff; border: 1px solid #fde68a; border-radius: 6px; display: <?= $RequestBudgetChecked ? "block" : "none" ?>;">
+                            <label for="requested-amount">
+                                Requested Budget Amount (৳)
+                            </label>
+                            <input
+                                type="number"
+                                id="requested-amount"
+                                name="requested_amount"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="Enter requested budget amount"
+                                value="<?= htmlspecialchars($Old["requested_amount"] ?? "") ?>"
+                            >
+                            <p class="error-message"><?= htmlspecialchars($Errors["RequestedAmountError"] ?? "") ?></p>
+
+                            <label for="budget-description" style="margin-top: 12px;">
+                                Budget Justification / Description
+                            </label>
+                            <textarea
+                                id="budget-description"
+                                name="budget_description"
+                                rows="3"
+                                placeholder="Explain what this budget will be used for..."
+                            ><?= htmlspecialchars($Old["budget_description"] ?? "") ?></textarea>
+                            <p class="error-message"><?= htmlspecialchars($Errors["BudgetDescriptionError"] ?? "") ?></p>
+                        </div>
+
                     </div>
 
                     <?php if ($Message != ""): ?>
@@ -285,7 +338,7 @@ unset($_SESSION["coord_event_message_type"]);
                     <h2>Ongoing Events</h2>
 
                     <p>
-                        View the events that are currently taking place.
+                        View the events you have organized and their budget approval status.
                     </p>
 
                 </div>
@@ -355,7 +408,11 @@ unset($_SESSION["coord_event_message_type"]);
 
                                 <p>
                                     <b>Status:</b>
-                                    <?php if (($event["status"] ?? "") === "Cancelled") {
+                                    <?php if (($event["status"] ?? "") === "Pending Approval") {
+                                    	echo "Pending Approval (Hidden from Members until approved)";
+                                    } elseif (($event["status"] ?? "") === "Rejected") {
+                                    	echo "Rejected (Unavailable to Members)";
+                                    } elseif (($event["status"] ?? "") === "Cancelled") {
                                     	echo "Cancelled";
                                     } elseif ($event["event_date"] == date("Y-m-d")) {
                                     	echo "Today";
@@ -365,6 +422,29 @@ unset($_SESSION["coord_event_message_type"]);
                                     	echo "Completed";
                                     } ?>
                                 </p>
+
+                                <?php if (!empty($event["budget_request_id"])): ?>
+                                    <div style="margin-top: 12px; padding: 12px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 5px;">
+                                        <p>
+                                            <b>Budget Request Status:</b>
+                                            <?= htmlspecialchars($event["budget_status"]) ?>
+                                        </p>
+                                        <p>
+                                            <b>Requested Amount:</b>
+                                            ৳ <?= number_format($event["requested_amount"], 2) ?>
+                                        </p>
+                                        <?php if ($event["budget_status"] === "Approved" && $event["approved_amount"] !== null): ?>
+                                            <p>
+                                                <b>Approved Amount:</b>
+                                                ৳ <?= number_format($event["approved_amount"], 2) ?>
+                                            </p>
+                                        <?php endif; ?>
+                                        <p>
+                                            <b>Justification:</b>
+                                            <?= htmlspecialchars($event["budget_description"]) ?>
+                                        </p>
+                                    </div>
+                                <?php endif; ?>
 
                             </div>
 
@@ -379,6 +459,14 @@ unset($_SESSION["coord_event_message_type"]);
         </main>
 
     </div>
+
+    <script>
+        function toggleBudgetFields() {
+            var checkbox = document.getElementById("request-budget");
+            var section = document.getElementById("budget-request-fields");
+            section.style.display = checkbox.checked ? "block" : "none";
+        }
+    </script>
 
 </body>
 

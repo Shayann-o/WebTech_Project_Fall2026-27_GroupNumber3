@@ -14,6 +14,14 @@ if (
 
 $db = new Database();
 
+// Live account status check
+if (!$db->isCoordinatorActive($_SESSION["coordinator_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: login.php");
+	exit();
+}
+
 $events = $db->getEvents($_SESSION["coordinator_id"]);
 $expenses = $db->getExpenses($_SESSION["coordinator_id"]);
 $ClubName = $_SESSION["club_name"] ?? "";
