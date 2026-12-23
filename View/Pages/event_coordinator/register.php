@@ -1,12 +1,6 @@
-
 <?php
-session_start();
-
-if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
-{
-    header("Location: dashboard.php");
-    exit();
-}
+include "../../../Controller/Event_Coordinator/RegistrationController.php";
+$clubs = $db->getClubs();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,6 +9,7 @@ if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Event Coordinator Registration | ClubKit</title>
     <link rel="stylesheet" href="../../Design/event-Co/Estyle.css">
+    <script src="../../js/pages/event_coordinator/signup.js"></script>
 </head>
 
 <body>
@@ -32,7 +27,7 @@ if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
             <p class="subtitle">Register to manage your club events.</p>
 
             <form id="register-form"
-                  action="../../../Controller/Event_Coordinator/RegistrationController.php"
+                  action=""
                   method="POST">
 
                 <div class="form-group">
@@ -42,69 +37,86 @@ if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
                            id="fullname"
                            name="fullname"
                            placeholder="Enter your full name"
-                           required>
+                           value="<?php echo htmlspecialchars($Name); ?>">
+                    <p id="NameError" class="error-message"><?php echo htmlspecialchars($NameError); ?></p>
 
                     <label for="student-id">Student ID</label>
                     <input type="text"
                            id="student-id"
                            name="student_id"
                            placeholder="Enter your student ID exp. XX-XXXXX-X"
-                           required>
+                           value="<?php echo htmlspecialchars($StudentID); ?>">
+                    <p id="StudentError" class="error-message"><?php echo htmlspecialchars($StudentIDError); ?></p>
 
                     <label for="university-email">University Email</label>
                     <input type="email"
                            id="university-email"
                            name="email"
                            placeholder="Enter your university email"
-                           required>
+                           value="<?php echo htmlspecialchars($Email); ?>"
+                           oninput="checkCoordinatorEmail()">
+                    <p id="EmailError" class="error-message"><?php echo htmlspecialchars($EmailError); ?></p>
+                    <p id="emailResponse" style="font-size: 13px; margin-top: 4px;"></p>
 
                     <label for="department">Department</label>
-                    <select id="department" name="department" required>
+                    <select id="department" name="department">
                         <option value="">Select your department</option>
-                        <option value="CSE">CSE</option>
-                        <option value="EEE">EEE</option>
-                        <option value="COE">COE</option>
-                        <option value="BBA">BBA</option>
-                        <option value="Architecture">Architecture</option>
-                        <option value="Other">Other</option>
+                        <?php foreach (["CSE", "EEE", "COE", "BBA", "Architecture", "Other"] as $Dept): ?>
+                            <option value="<?= $Dept ?>" <?= $Department === $Dept ? "selected" : "" ?>><?= $Dept ?></option>
+                        <?php endforeach; ?>
                     </select>
+                    <p id="DepartmentError" class="error-message"><?php echo htmlspecialchars($DepartmentError); ?></p>
 
                     <label for="phone">Phone Number</label>
                     <input type="tel"
                            id="phone"
                            name="phone"
                            placeholder="Enter your phone number"
-                           required>
+                           value="<?php echo htmlspecialchars($Phone); ?>">
+                    <p id="PhoneError" class="error-message"><?php echo htmlspecialchars($PhoneError); ?></p>
 
                     <label for="club-name">Club Name</label>
-                    <input type="text"
-                           id="club-name"
-                           name="club_name"
-                           placeholder="Enter your club name"
-                           required>
+                    <select id="club-name" name="club_name">
+                        <option value="">Select your club</option>
+                        <?php foreach ($clubs as $clubRow): ?>
+                            <option
+                                value="<?= htmlspecialchars($clubRow["club_name"]) ?>"
+                                <?= $ClubName === $clubRow["club_name"] ? "selected" : "" ?>>
+                                <?= htmlspecialchars($clubRow["club_name"]) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p id="ClubError" class="error-message"><?php echo htmlspecialchars($ClubNameError); ?></p>
 
                     <label for="position">Position / Designation</label>
                     <input type="text"
                            id="position"
                            name="position"
                            placeholder="e.g. Event Coordinator"
-                           required>
+                           value="<?php echo htmlspecialchars($Position); ?>">
+                    <p id="PositionError" class="error-message"><?php echo htmlspecialchars($PositionError); ?></p>
 
                     <label for="reg-password">Password</label>
                     <input type="password"
                            id="reg-password"
                            name="password"
-                           placeholder="Create a password"
-                           required>
+                           placeholder="Create a password">
+                    <p id="PasswordError" class="error-message"><?php echo htmlspecialchars($PasswordError); ?></p>
 
                     <label for="confirm-password">Confirm Password</label>
                     <input type="password"
                            id="confirm-password"
                            name="confirm_password"
-                           placeholder="Confirm your password"
-                           required>
+                           placeholder="Confirm your password">
+                    <p id="ConfirmPasswordError" class="error-message"><?php echo htmlspecialchars($ConfirmPasswordError); ?></p>
 
                 </div>
+
+                <?php if ($Message != ""): ?>
+                    <p style="text-align: center; font-weight: bold; color: <?= strpos($Message, "Successful") !== false ? "green" : "#b45309" ?>;">
+                        <?php echo htmlspecialchars($Message); ?>
+                    </p>
+                <?php endif; ?>
 
                 <div class="button-group">
 
@@ -123,6 +135,8 @@ if(isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] == true)
             <p class="switch-text">
                 Already have an account?
                 <a href="login.php">Sign in here</a>
+                |
+                <a href="../../../index.html">Home</a>
             </p>
 
         </div>

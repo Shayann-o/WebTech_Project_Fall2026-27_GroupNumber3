@@ -1,8 +1,8 @@
 <?php class Database
 {
 	private $host = "localhost";
-	private $user = "clubkit_user";
-	private $pass = "clubkit123";
+	private $user = "root";
+	private $pass = "";
 	private $dbname = "clubkit";
 
 	private $conn;

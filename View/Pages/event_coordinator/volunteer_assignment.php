@@ -1,18 +1,41 @@
-
 <?php
-require_once __DIR__ . "/../../../Model/Event_Coordinator/db.php";
-
 session_start();
 
-if(empty($_SESSION["logged_in"]))
-{
-    header("Location: login.php");
-    exit();
+require_once __DIR__ . "/../../../Model/Event_Coordinator/db.php";
+
+if (
+	!isset($_SESSION["logged_in"]) ||
+	$_SESSION["logged_in"] !== true ||
+	!isset($_SESSION["coordinator_id"])
+) {
+	header("Location: login.php");
+	exit();
 }
 
 $db = new Database();
 
+// Live account status check
+if (!$db->isCoordinatorActive($_SESSION["coordinator_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: login.php");
+	exit();
+}
+
 $events = $db->getEvents($_SESSION["coordinator_id"]);
+$volunteers = $db->getVolunteers();
+$assignments = $db->getVolunteerAssignments($_SESSION["coordinator_id"]);
+$ClubName = $_SESSION["club_name"] ?? "";
+
+$Errors = $_SESSION["coord_volunteer_errors"] ?? [];
+$Old = $_SESSION["coord_volunteer_old"] ?? [];
+$Message = $_SESSION["coord_volunteer_message"] ?? "";
+$MessageType = $_SESSION["coord_volunteer_message_type"] ?? "";
+
+unset($_SESSION["coord_volunteer_errors"]);
+unset($_SESSION["coord_volunteer_old"]);
+unset($_SESSION["coord_volunteer_message"]);
+unset($_SESSION["coord_volunteer_message_type"]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -34,6 +57,9 @@ $events = $db->getEvents($_SESSION["coordinator_id"]);
             <div class="sidebar-logo">
                 <h2>ClubKit</h2>
                 <p>Event Coordinator</p>
+                <?php if ($ClubName !== ""): ?>
+                    <p style="margin-top: 4px; font-weight: bold; color: #d97706;"><?= htmlspecialchars($ClubName) ?></p>
+                <?php endif; ?>
             </div>
 
             <div class="sidebar-div">
@@ -72,77 +98,65 @@ $events = $db->getEvents($_SESSION["coordinator_id"]);
                     <div class="form-group">
 
                         <label for="assignment-event">Select Event</label>
-                        <select id="assignment-event" name="event_id" required>
-
+                        <select id="assignment-event" name="event_id">
                             <option value="">Select an event</option>
-
-                                <?php
-
-                                $i = 0;
-
-                                while($i < count($events))
-                                {
-                                     echo "<option value='" . $events[$i]["id"] . "'>";
-
-                                    echo htmlspecialchars($events[$i]["event_name"]);
-
-                                    echo "</option>";
-
-                                $i++;
-                                    }
-
-                                ?>
-
-                    </select>
+                            <?php foreach ($events as $ev): ?>
+                                <option
+                                    value="<?= $ev["id"] ?>"
+                                    <?= (string) ($Old["event_id"] ?? "") === (string) $ev["id"] ? "selected" : "" ?>>
+                                    <?= htmlspecialchars($ev["event_name"]) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="error-message"><?= htmlspecialchars($Errors["EventError"] ?? "") ?></p>
 
                         <label for="assignment-volunteer">
                             Select Volunteer
                         </label>
 
                         <select id="assignment-volunteer"
-                                name="volunteer_id"
-                                required>
-
+                                name="volunteer_id">
                             <option value="">Select a volunteer</option>
-                            <option value="1">Rahim Ahmed</option>
-                            <option value="2">Nusrat Jahan</option>
-                            <option value="3">Tanvir Hasan</option>
-
+                            <?php foreach ($volunteers as $vol): ?>
+                                <option
+                                    value="<?= $vol["id"] ?>"
+                                    <?= (string) ($Old["volunteer_id"] ?? "") === (string) $vol["id"] ? "selected" : "" ?>>
+                                    <?= htmlspecialchars($vol["full_name"]) ?>
+                                </option>
+                            <?php endforeach; ?>
                         </select>
+                        <p class="error-message"><?= htmlspecialchars($Errors["VolunteerError"] ?? "") ?></p>
 
                         <label for="assignment-date">Assignment Date</label>
 
                         <input type="date"
                                id="assignment-date"
                                name="assignment_date"
-                               required>
+                               value="<?= htmlspecialchars($Old["assignment_date"] ?? "") ?>">
+                        <p class="error-message"><?= htmlspecialchars($Errors["DateError"] ?? "") ?></p>
 
                         <label for="volunteer-task">
                             Assigned Responsibility
                         </label>
 
                         <select id="volunteer-task"
-                                name="responsibility"
-                                required>
+                                name="responsibility">
 
                             <option value="">Select responsibility</option>
-                            <option value="Registration Desk">
-                                Registration Desk
-                            </option>
-                            <option value="Guest Assistance">
-                                Guest Assistance
-                            </option>
-                            <option value="Event Setup">
-                                Event Setup
-                            </option>
-                            <option value="Technical Support">
-                                Technical Support
-                            </option>
-                            <option value="Crowd Management">
-                                Crowd Management
-                            </option>
+                            <?php foreach ([
+                            	"Registration Desk",
+                            	"Guest Assistance",
+                            	"Event Setup",
+                            	"Technical Support",
+                            	"Crowd Management",
+                            ] as $Resp): ?>
+                                <option value="<?= $Resp ?>" <?= ($Old["responsibility"] ?? "") === $Resp ? "selected" : "" ?>>
+                                    <?= $Resp ?>
+                                </option>
+                            <?php endforeach; ?>
 
                         </select>
+                        <p class="error-message"><?= htmlspecialchars($Errors["ResponsibilityError"] ?? "") ?></p>
 
                         <label for="assignment-notes">
                             Additional Instructions
@@ -151,15 +165,51 @@ $events = $db->getEvents($_SESSION["coordinator_id"]);
                         <textarea id="assignment-notes"
                                   name="notes"
                                   rows="4"
-                                  placeholder="Enter additional instructions for the volunteer..."></textarea>
+                                  placeholder="Enter additional instructions for the volunteer..."><?= htmlspecialchars($Old["notes"] ?? "") ?></textarea>
 
                     </div>
+
+                    <?php if ($Message != ""): ?>
+                        <p style="font-weight: bold; color: <?= $MessageType === "success" ? "green" : "#b45309" ?>;">
+                            <?= htmlspecialchars($Message) ?>
+                        </p>
+                    <?php endif; ?>
 
                     <button type="submit" class="dashboard-btn">
                         Assign Volunteer
                     </button>
 
                 </form>
+
+            </section>
+
+            <section class="dashboard-section">
+
+                <div class="section-heading">
+                    <h2>Assigned Volunteers</h2>
+                    <p>Current volunteer assignments for your events.</p>
+                </div>
+
+                <fieldset class="event-fieldset">
+                    <legend>Current Assignments</legend>
+
+                    <?php if (empty($assignments)): ?>
+                        <p>No volunteers have been assigned yet.</p>
+                    <?php else: ?>
+                        <div class="volunteer-list">
+                            <?php foreach ($assignments as $asg): ?>
+                                <div class="ongoing-event volunteer-card">
+                                    <h3><?= htmlspecialchars($asg["volunteer_name"]) ?> — <?= htmlspecialchars($asg["event_name"]) ?></h3>
+                                    <p><strong>Responsibility:</strong> <?= htmlspecialchars($asg["responsibility"]) ?></p>
+                                    <p><strong>Assignment Date:</strong> <?= htmlspecialchars(date("d F Y", strtotime($asg["assignment_date"]))) ?></p>
+                                    <?php if (!empty($asg["notes"])): ?>
+                                        <p><strong>Instructions:</strong> <?= htmlspecialchars($asg["notes"]) ?></p>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </fieldset>
 
             </section>
 
@@ -175,31 +225,19 @@ $events = $db->getEvents($_SESSION["coordinator_id"]);
                     <legend>Volunteer List</legend>
 
                     <div class="volunteer-list">
-
-                        <div class="ongoing-event volunteer-card">
-                            <h3>Rahim Ahmed</h3>
-                            <p><strong>Student ID:</strong> 23-XXXXX-1</p>
-                            <p><strong>Skills:</strong> Event Management, Registration</p>
-                            <p><strong>Phone:</strong> 017XXXXXXXX</p>
-                            <span class="availability-status">Available</span>
-                        </div>
-
-                        <div class="ongoing-event volunteer-card">
-                            <h3>Nusrat Jahan</h3>
-                            <p><strong>Student ID:</strong> 23-XXXXX-2</p>
-                            <p><strong>Skills:</strong> Guest Assistance, Communication</p>
-                            <p><strong>Phone:</strong> 018XXXXXXXX</p>
-                            <span class="availability-status">Available</span>
-                        </div>
-
-                        <div class="ongoing-event volunteer-card">
-                            <h3>Tanvir Hasan</h3>
-                            <p><strong>Student ID:</strong> 23-XXXXX-3</p>
-                            <p><strong>Skills:</strong> Technical Support, Event Setup</p>
-                            <p><strong>Phone:</strong> 019XXXXXXXX</p>
-                            <span class="availability-status">Available</span>
-                        </div>
-
+                        <?php if (empty($volunteers)): ?>
+                            <p>No available volunteers found.</p>
+                        <?php else: ?>
+                            <?php foreach ($volunteers as $vol): ?>
+                                <div class="ongoing-event volunteer-card">
+                                    <h3><?= htmlspecialchars($vol["full_name"]) ?></h3>
+                                    <p><strong>Student ID:</strong> <?= htmlspecialchars($vol["student_id"]) ?></p>
+                                    <p><strong>Skills:</strong> <?= htmlspecialchars($vol["skills"] ?? "") ?></p>
+                                    <p><strong>Phone:</strong> <?= htmlspecialchars($vol["phone"] ?? "") ?></p>
+                                    <span class="availability-status">Available</span>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
 
                 </fieldset>

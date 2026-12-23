@@ -2,16 +2,31 @@
 <?php
 require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
 
+$db = new Database();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["checkEmail"])) {
+	$CheckEmail = trim($_POST["email"] ?? "");
+	if ($CheckEmail === "") {
+		echo "";
+	} elseif (!filter_var($CheckEmail, FILTER_VALIDATE_EMAIL)) {
+		echo "Please enter a valid email address.";
+	} elseif ($db->emailExists($CheckEmail)) {
+		echo "Email already exists.";
+	} else {
+		echo "Email is available.";
+	}
+	exit();
+}
 function validateName($Name)
 {
-    if($Name == "")
+    if ($Name == "")
     {
         return "Name Is Required";
     }
 
-    if(!preg_match("/^[a-zA-Z. ]{3,50}$/", $Name))
+    if (!preg_match("/^[a-zA-Z. ]{3,50}$/", $Name))
     {
-        return "Name Must be 3-50 letters";
+        return "Name Must be 3-50 letters (Space and dot allowed)";
     }
 
     return "";
@@ -19,14 +34,16 @@ function validateName($Name)
 
 function validateStudentID($StudentID)
 {
-    if($StudentID == "")
+    $Pattern = '/^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/';
+
+    if ($StudentID == "")
     {
         return "Student ID Is Required";
     }
 
-    if(!preg_match("/^[a-zA-Z0-9-]{4,20}$/", $StudentID))
+    if (!preg_match($Pattern, $StudentID))
     {
-        return "Enter a Valid Student ID";
+        return "Enter a Valid Student ID (Eg. 22-12345-1)";
     }
 
     return "";
@@ -34,12 +51,12 @@ function validateStudentID($StudentID)
 
 function validateEmail($Email)
 {
-    if($Email == "")
+    if ($Email == "")
     {
         return "Email Is Required";
     }
 
-    if(!filter_var($Email, FILTER_VALIDATE_EMAIL))
+    if (!filter_var($Email, FILTER_VALIDATE_EMAIL))
     {
         return "Enter a Valid Email Address";
     }
@@ -49,14 +66,14 @@ function validateEmail($Email)
 
 function validatePhone($Phone)
 {
-    $pattern = '/^(?:\+?88)?01[3-9]\d{8}$/';
+    $Pattern = '/^(?:\+?88)?01[3-9]\d{8}$/';
 
-    if($Phone == "")
+    if ($Phone == "")
     {
         return "Phone Is Required";
     }
 
-    if(!preg_match($pattern, $Phone))
+    if (!preg_match($Pattern, $Phone))
     {
         return "Enter a Valid Phone Number";
     }
@@ -64,21 +81,46 @@ function validatePhone($Phone)
     return "";
 }
 
+function validateClubName($ClubName, $db)
+{
+    if ($ClubName == "")
+    {
+        return "Club Name Is Required";
+    }
+
+    if (!$db->clubNameExists($ClubName))
+    {
+        return "Select a Valid Club";
+    }
+
+    return "";
+}
+
 function validatePassword($Password)
 {
-    if($Password == "")
+    if ($Password == "")
     {
         return "Password Is Required";
     }
 
-    if(strlen($Password) < 8)
+    if (strlen($Password) < 8)
     {
         return "Password Must be at least 8 characters";
     }
 
-    if(!preg_match("/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/", $Password))
+    return "";
+}
+
+function validateConfirmPassword($Password, $ConfirmPassword)
+{
+    if ($ConfirmPassword == "")
     {
-        return "Please Follow the Password Rules";
+        return "Confirm Password Is Required";
+    }
+
+    if ($Password != $ConfirmPassword)
+    {
+        return "Passwords Do Not Match";
     }
 
     return "";
@@ -105,7 +147,7 @@ $PasswordError = "";
 $ConfirmPasswordError = "";
 $Message = "";
 
-if(($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
+if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
 {
     $Name = trim($_POST["fullname"] ?? "");
     $StudentID = trim($_POST["student_id"] ?? "");
@@ -121,65 +163,72 @@ if(($_SERVER["REQUEST_METHOD"] ?? "") == "POST")
     $StudentIDError = validateStudentID($StudentID);
     $EmailError = validateEmail($Email);
     $PhoneError = validatePhone($Phone);
+    $ClubNameError = validateClubName($ClubName, $db);
     $PasswordError = validatePassword($Password);
+    $ConfirmPasswordError = validateConfirmPassword(
+        $Password,
+        $ConfirmPassword
+    );
 
-    if($Department == "")
+    if ($Department == "")
     {
         $DepartmentError = "Department Is Required";
     }
 
-    if($ClubName == "")
-    {
-        $ClubNameError = "Club Name Is Required";
-    }
-
-    if($Position == "")
+    if ($Position == "")
     {
         $PositionError = "Position Is Required";
     }
 
-    if($ConfirmPassword == "")
+    if (
+        $NameError == "" &&
+        $StudentIDError == "" &&
+        $EmailError == "" &&
+        $PhoneError == "" &&
+        $DepartmentError == "" &&
+        $ClubNameError == "" &&
+        $PositionError == "" &&
+        $PasswordError == "" &&
+        $ConfirmPasswordError == ""
+    )
     {
-        $ConfirmPasswordError = "Confirm Password Is Required";
-    }
-    else if($Password != $ConfirmPassword)
-    {
-        $ConfirmPasswordError = "Password Does Not Match";
-    }
-
-    if($NameError == "" &&
-       $StudentIDError == "" &&
-       $EmailError == "" &&
-       $PhoneError == "" &&
-       $DepartmentError == "" &&
-       $ClubNameError == "" &&
-       $PositionError == "" &&
-       $PasswordError == "" &&
-       $ConfirmPasswordError == "")
-    {
-        $db = new Database();
-
-        if($db->coordinatorExists($Email, $StudentID))
+        if ($db->emailExists($Email))
         {
-            $EmailError = "Email or Student ID Already Exist";
+            $EmailError = "Email Already Registered";
         }
-        else if($db->createCoordinator(
-            $Name,
-            $StudentID,
-            $Email,
-            $Phone,
-            $Department,
-            $ClubName,
-            $Position,
-            $Password
-        ))
+        elseif ($db->studentIdExists($StudentID))
         {
-            header("Location: ../../View/Pages/event_coordinator/login.php");
-            exit();
+            $StudentIDError = "Student ID Already Registered";
         }
         else
         {
-            $Message = "Registration Failed";
+            if (
+                $db->createCoordinator(
+                    $Name,
+                    $StudentID,
+                    $Email,
+                    $Phone,
+                    $Department,
+                    $ClubName,
+                    $Position,
+                    $Password
+                )
+            )
+            {
+                $Message = "Registration Successful! Your account is pending Executive activation.";
+
+                $Name = "";
+                $StudentID = "";
+                $Email = "";
+                $Phone = "";
+                $Department = "";
+                $ClubName = "";
+                $Position = "";
+            }
+            else
+            {
+                $Message = "Registration Failed!";
+            }
         }
     }
 }
