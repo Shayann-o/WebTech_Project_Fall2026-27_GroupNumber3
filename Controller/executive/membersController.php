@@ -16,7 +16,6 @@ if (
 
 $db = new Database();
 
-
 if (!$db->isExecutiveActive((int) $_SESSION["executive_id"])) {
     session_unset();
     session_destroy();
@@ -25,23 +24,36 @@ if (!$db->isExecutiveActive((int) $_SESSION["executive_id"])) {
 }
 
 $ClubID = (int) ($_SESSION["club_id"] ?? 0);
-$ValidRoles = ["Executive", "Coordinator", "Volunteer", "General Member"];
+$ValidRoles = ["Executive", "Event Coordinator", "Coordinator", "Volunteer", "General Member"];
 
 if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST") {
     $Action = $_POST["action"] ?? "";
 
-   
     if ($Action === "approve_exec") {
         $AccountID = (int) ($_POST["account_id"] ?? 0);
-        if ($AccountID > 0 && $db->updateAccountStatus("Executive", $AccountID, "Active")) {
-            $_SESSION["exec_msg"] = "Executive account approved!";
-        } else {
-            $_SESSION["exec_msg"] = "Failed to approve account.";
-        }
-    }
+        $AccountRole = trim($_POST["account_role"] ?? "");
 
-    
-    elseif ($Action === "change_role") {
+        
+        if ($AccountID > 0 && $AccountRole === "") {
+            foreach ($db->getAllAccounts("Pending") as $acc) {
+                $pendingId = (int) ($acc["id"] ?? $acc["account_id"] ?? 0);
+                if ($pendingId === $AccountID) {
+                    $AccountRole = trim($acc["role"] ?? "");
+                    break;
+                }
+            }
+        }
+
+        if (
+            $AccountID > 0 &&
+            $AccountRole !== "" &&
+            $db->updateAccountStatus($AccountRole, $AccountID, "Active")
+        ) {
+            $_SESSION["exec_msg"] = htmlspecialchars($AccountRole) . " account approved!";
+        } else {
+            $_SESSION["exec_msg"] = "Failed to approve account (ID: $AccountID, Role: " . ($AccountRole !== "" ? htmlspecialchars($AccountRole) : "not found") . ").";
+        }
+    } elseif ($Action === "change_role") {
         $MembershipID = (int) ($_POST["membership_id"] ?? 0);
         $NewRole = trim($_POST["new_role"] ?? "");
 
@@ -60,15 +72,12 @@ $RoleMsg = $_SESSION["role_msg"] ?? "";
 unset($_SESSION["exec_msg"], $_SESSION["role_msg"]);
 
 $members = $db->getClubMembers($ClubID);
-
-$pendingExecs = array_filter($db->getAllAccounts("Pending"), function ($acc) {
-    return $acc["role"] === "Executive";
-});
+$pendingExecs = $db->getAllAccounts("Pending");
 
 function getRolePillClass($role)
 {
     if ($role === "Executive") return "role-exec";
-    if ($role === "Coordinator") return "role-coordinator";
+    if ($role === "Coordinator" || $role === "Event Coordinator") return "role-coordinator";
     if ($role === "Volunteer") return "role-volunteer";
     return "role-member";
 }
