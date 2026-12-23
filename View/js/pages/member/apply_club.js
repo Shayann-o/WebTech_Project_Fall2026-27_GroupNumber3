@@ -117,3 +117,30 @@ function validateTerms()
         return true;
     }
 }
+
+
+function CheckClub()
+{
+    let ClubID = document.getElementById("club").value;
+
+    let response = document.getElementById("ClubAvailability");
+
+    let xhttp = new XMLHttpRequest();
+
+    xhttp.onreadystatechange = function(){
+
+        if(this.readyState == 4 && this.status == 200)
+        {
+            response.innerHTML = this.responseText;
+        }
+        else if(this.readyState == 4)
+        {
+            response.innerHTML = "Error" + this.responseText;
+        }
+
+    }
+
+    xhttp.open("POST", "../../../Controller/member/CheckClubApplication.php", false);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhttp.send("checkClub=1&club=" + encodeURIComponent(ClubID));
+}
