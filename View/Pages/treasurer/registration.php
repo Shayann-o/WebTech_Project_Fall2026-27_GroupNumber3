@@ -89,7 +89,7 @@ $clubs = $db->getClubs();
                                 id="ApplicantEmail"
                                 name="ApplicantEmail"
                                 placeholder="Enter your university email"
-                                onblur="checkTreasurerEmail()"
+                                oninput="checkTreasurerEmail()"
                             />
                             <p id="EmailError"><?php echo $EmailError; ?></p>
                             <p id="emailResponse" style="font-size: 13px; margin-top: 4px;"></p>
