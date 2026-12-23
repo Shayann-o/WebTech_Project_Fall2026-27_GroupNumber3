@@ -1,7 +1,23 @@
+
 <?php
 require_once __DIR__ . "/../../Model/treasurer/db.php";
 
 $db = new Database();
+
+// AJAX Email Availability Check
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["checkEmail"])) {
+	$CheckEmail = trim($_POST["email"] ?? "");
+	if ($CheckEmail === "") {
+		echo "";
+	} elseif (!filter_var($CheckEmail, FILTER_VALIDATE_EMAIL)) {
+		echo "Please enter a valid email address.";
+	} elseif ($db->userExists($CheckEmail)) {
+		echo "Email already exists.";
+	} else {
+		echo "Email is available.";
+	}
+	exit();
+}
 
 // Validate Student ID
 function validateStudentID($StudentID)
@@ -222,7 +238,8 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 			// Insert Registration Data
 
 			if ($db->registerTreasurer($data)) {
-				$Message = "Registration Successful! Your account is pending Executive activation.";
+				$Message =
+					"Registration Successful! Your account is pending Executive activation.";
 			} else {
 				$Message = "Registration Failed!";
 			}
