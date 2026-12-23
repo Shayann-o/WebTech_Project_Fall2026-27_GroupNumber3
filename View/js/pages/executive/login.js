@@ -1,42 +1,29 @@
 function validate_login() {
-    let validId = validate_id();
-    let validPass = validate_password();
+    let validIdentifier = validate_identifier();
+    let validPassword = validate_login_password();
+    return validIdentifier && validPassword;
+}
 
-    
-    if (!validId || !validPass) {
+function validate_identifier() {
+    let identifier = document.getElementById("identifier").value.trim();
+    let error = document.getElementById("identifierError");
+
+    if (identifier === "") {
+        error.innerHTML = "Please enter your email or student ID.";
         return false;
     }
-
-    alert("Login successful!");
-    window.location.href = "dashboard.html";
+    error.innerHTML = "";
     return true;
 }
 
-function validate_id() {
-    let execId = document.getElementById("execId").value.trim();
-    let idError = document.getElementById("idError");
-
-    if (execId === "") {
-        idError.innerHTML = "Please enter your University Email or Student ID.";
-        return false;
-    } else {
-        idError.innerHTML = "";
-        return true;
-    }
-}
-
-function validate_password() {
+function validate_login_password() {
     let password = document.getElementById("password").value;
-    let passError = document.getElementById("passError");
+    let error = document.getElementById("passwordError");
 
     if (password === "") {
-        passError.innerHTML = "Please enter your password.";
+        error.innerHTML = "Please enter your password.";
         return false;
-    } else if (password.length < 8) {
-        passError.innerHTML = "Password must be at least 8 characters long.";
-        return false;
-    } else {
-        passError.innerHTML = "";
-        return true;
     }
+    error.innerHTML = "";
+    return true;
 }

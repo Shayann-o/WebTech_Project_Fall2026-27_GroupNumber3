@@ -38,7 +38,6 @@ function collect_registration_data()
     return false;
 }
 
-
 function validateClubName()
 {
     let ClubName = document.getElementById("club-name").value.trim();
@@ -56,7 +55,6 @@ function validateClubName()
     }
 }
 
-
 function validateStudentID()
 {
     let StudentID = document.getElementById("student-id").value.trim();
@@ -73,7 +71,6 @@ function validateStudentID()
         return true;
     }
 }
-
 
 function validateRegisterEmail()
 {
@@ -99,7 +96,6 @@ function validateRegisterEmail()
     }
 }
 
-
 function validatePhone()
 {
     let Phone = document.getElementById("phone").value.trim();
@@ -124,7 +120,6 @@ function validatePhone()
     }
 }
 
-
 function validateDepartment()
 {
     let Department = document.getElementById("department").value;
@@ -141,7 +136,6 @@ function validateDepartment()
         return true;
     }
 }
-
 
 function validateSemester()
 {
@@ -160,7 +154,6 @@ function validateSemester()
     }
 }
 
-
 function validateInterest()
 {
     let Interest = document.getElementById("interest").value.trim();
@@ -178,7 +171,6 @@ function validateInterest()
     }
 }
 
-
 function validateReason()
 {
     let Reason = document.getElementById("reason").value.trim();
@@ -194,4 +186,58 @@ function validateReason()
         Error.innerHTML = "";
         return true;
     }
+}
+
+function CheckEmail()
+{
+    let Email = document.getElementById("register-email").value;
+
+    let response = document.getElementById("EmailResponse");
+
+    let xhttp = new XMLHttpRequest();
+
+    xhttp.onreadystatechange = function(){
+
+        if(this.readyState == 4 && this.status == 200)
+        {
+            response.innerHTML = this.responseText;
+        }
+        else if (this.readyState == 4)
+        {
+            response.innerHTML = "Error" + this.responseText;
+        }
+    }
+
+    xhttp.open("POST", "../../../Controller/member/CheckRegistrationEmail.php", false);
+
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+
+    xhttp.send("checkEmail=1&Email=" + encodeURIComponent(Email));
+}
+
+function CheckStudentID()
+{
+    let StudentID = document.getElementById("student-id").value;
+
+    let response = document.getElementById("StudentIDResponse");
+
+    let xhttp = new XMLHttpRequest();
+
+    xhttp.onreadystatechange = function(){
+
+        if(this.readyState == 4 && this.status == 200)
+        {
+            response.innerHTML = this.responseText;
+        }
+        else if (this.readyState == 4)
+        {
+            response.innerHTML = "Error" + this.responseText;
+        }
+    }
+
+    xhttp.open("POST", "../../../Controller/member/CheckRegistrationID.php", false);
+
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+
+    xhttp.send("checkStudentID=1&StudentID=" + encodeURIComponent(StudentID));
 }
