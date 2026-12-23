@@ -3,8 +3,8 @@
 class Database
 {
 	private $host = "localhost";
-	private $user = "root";
-	private $pass = "";
+	private $user = "clubkit_user";
+	private $pass = "clubkit123";
 	private $dbname = "clubkit";
 
 	private $conn;
@@ -71,6 +71,7 @@ class Database
 		return $row ? $row["club_name"] : "";
 	}
 
+	// Check whether an email is already registered
 	public function userExists($email)
 	{
 		$sql = "SELECT id FROM members WHERE email = ?";
@@ -87,6 +88,7 @@ class Database
 		return $exist;
 	}
 
+	// Check whether a student ID is already registered
 	public function studentIdExists($studentId)
 	{
 		$sql = "SELECT id FROM members WHERE student_id = ?";
@@ -135,6 +137,7 @@ class Database
 		return $exist;
 	}
 
+	// Ensure member has a club_memberships record when linked to a club
 	public function ensureClubMembership($memberId, $clubId)
 	{
 		if (empty($clubId)) {
@@ -184,6 +187,7 @@ class Database
 		return $result;
 	}
 
+	// Register a new member
 	public function registerMember($data)
 	{
 		$sql = "INSERT INTO members
@@ -221,6 +225,7 @@ class Database
 		return $success;
 	}
 
+	// Get member details for login
 	public function getMemberByEmail($email)
 	{
 		$sql = "SELECT
@@ -321,6 +326,7 @@ class Database
 		return $memberships;
 	}
 
+	// Update member profile
 	public function updateMemberProfile($memberId, $data)
 	{
 		$sql = "UPDATE members
@@ -360,6 +366,7 @@ class Database
 		return $success;
 	}
 
+	// Club Applications
 	public function applicationExists($memberId, $clubId)
 	{
 		$sql = "SELECT id FROM club_applications WHERE member_id = ? AND club_id = ?";
@@ -427,6 +434,7 @@ class Database
 		return $applications;
 	}
 
+	// Member Schedules
 	public function getMemberSchedule($memberId)
 	{
 		$sql = "SELECT * FROM member_schedules WHERE member_id = ?";
@@ -539,6 +547,9 @@ class Database
 		return true;
 	}
 
+	// Event Feedback & Event Visibility
+	// Listing/history allows Scheduled and Completed events only
+	// (never Pending Approval, Rejected, or Cancelled).
 	public function getEvents()
 	{
 		$sql = "SELECT id, event_name, event_date, status
@@ -567,6 +578,7 @@ class Database
 		return $exists;
 	}
 
+	// Strictly Scheduled events allowed for registration
 	public function getAvailableEvents()
 	{
 		$sql = "SELECT id, event_name, event_date, event_time, venue
