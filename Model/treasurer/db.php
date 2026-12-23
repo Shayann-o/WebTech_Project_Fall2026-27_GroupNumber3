@@ -99,9 +99,10 @@
 		$stmt = $this->conn->prepare($sql);
 
 		$hashedPassword = password_hash($data["password"], PASSWORD_DEFAULT);
-		$memberId = ($data["member_id"] === "" || $data["member_id"] === null)
-			? null
-			: $data["member_id"];
+		$memberId =
+			$data["member_id"] === "" || $data["member_id"] === null
+				? null
+				: $data["member_id"];
 
 		$stmt->bind_param(
 			"ssssissss",
@@ -155,7 +156,8 @@
 
 	public function isTreasurerActive($treasurerId)
 	{
-		$sql = "SELECT id FROM treasurers WHERE id = ? AND account_status = 'Active'";
+		$sql =
+			"SELECT id FROM treasurers WHERE id = ? AND account_status = 'Active'";
 
 		$stmt = $this->conn->prepare($sql);
 		$stmt->bind_param("i", $treasurerId);
@@ -549,7 +551,8 @@
 				$updStmt->close();
 
 				if ($row["event_id"] !== null) {
-					$evSql = "UPDATE events SET status = 'Scheduled' WHERE id = ?";
+					$evSql =
+						"UPDATE events SET status = 'Scheduled' WHERE id = ?";
 					$evStmt = $this->conn->prepare($evSql);
 					$eventId = (int) $row["event_id"];
 					$evStmt->bind_param("i", $eventId);
@@ -580,7 +583,8 @@
 				$updStmt->close();
 
 				if ($row["event_id"] !== null) {
-					$evSql = "UPDATE events SET status = 'Rejected' WHERE id = ?";
+					$evSql =
+						"UPDATE events SET status = 'Rejected' WHERE id = ?";
 					$evStmt = $this->conn->prepare($evSql);
 					$eventId = (int) $row["event_id"];
 					$evStmt->bind_param("i", $eventId);

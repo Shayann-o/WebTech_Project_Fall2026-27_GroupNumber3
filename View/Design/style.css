@@ -303,6 +303,7 @@ input[type="checkbox"] {
 /* Error Messages */
 #EmailError,
 #PasswordError,
+#ConfirmPasswordError,
 #Error {
 	color: #d62828;
 	text-align: left;
@@ -312,7 +313,7 @@ input[type="checkbox"] {
 
 /* Login Message */
 #LoginMessage {
-	color: #087e4b;
+	color: red;
 	text-align: center;
 	font-weight: bold;
 	padding: 10px;
@@ -428,6 +429,7 @@ input[readonly] {
 	text-align: center;
 	font-weight: bold;
 	padding: 10px;
+	color: green;
 }
 
 #reg-submit {
@@ -915,4 +917,14 @@ input[readonly] {
 	text-align: center;
 	margin: 15px 0;
 	padding: 10px;
+}
+
+.dashboard-fieldset {
+	border: 2px solid #db2777;
+	border-radius: 8px;
+	margin: 15px 10px;
+	padding: 15px;
+	min-width: 0;
+	max-width: calc(100% - 20px);
+	box-sizing: border-box;
 }
