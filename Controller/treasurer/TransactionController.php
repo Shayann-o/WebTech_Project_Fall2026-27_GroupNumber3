@@ -1,12 +1,14 @@
-
-
 <?php
 session_start();
 
 require_once __DIR__ . "/../../Model/treasurer/db.php";
 
 // Check login
-if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
+if (
+	!isset($_SESSION["logged_in"]) ||
+	$_SESSION["logged_in"] !== true ||
+	!isset($_SESSION["treasurer_id"])
+) {
 	header("Location: ../../View/Pages/treasurer/login.php");
 	exit();
 }
@@ -18,6 +20,14 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 $db = new Database();
+
+// Live account status check
+if (!$db->isTreasurerActive($_SESSION["treasurer_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: ../../View/Pages/treasurer/login.php");
+	exit();
+}
 
 $ClubID = $_SESSION["club_id"];
 $TreasurerID = $_SESSION["treasurer_id"];
