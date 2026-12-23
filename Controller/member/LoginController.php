@@ -5,7 +5,6 @@ session_start();
 
 $db = new Database();
 
-// Validate Email
 function validateEmail($Email)
 {
 	if ($Email == "") {
@@ -19,7 +18,6 @@ function validateEmail($Email)
 	return "";
 }
 
-// Validate Password
 function validatePassword($Password)
 {
 	if ($Password == "") {
@@ -28,8 +26,6 @@ function validatePassword($Password)
 
 	return "";
 }
-
-// Initialize Variables
 
 $Email = "";
 $Password = "";
@@ -40,44 +36,33 @@ $PasswordError = "";
 $Message = "";
 $Remember = false;
 
-// Check Remember Me Cookie
-
 if (isset($_COOKIE["remember_member"])) {
 	$Email = $_COOKIE["remember_member"];
 	$Remember = true;
 }
 
-// Form Submission
-
 if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
-	// Collect Form Data
-
+	
 	$Email = trim($_POST["MemberEmail"] ?? "");
 	$Password = $_POST["MemberPassword"] ?? "";
 
 	$Remember = isset($_POST["RememberMe"]);
 
-	// Validate Form Data
-
 	$EmailError = validateEmail($Email);
 	$PasswordError = validatePassword($Password);
 
-	// Check Validation
-
 	if ($EmailError == "" && $PasswordError == "") {
-		// Find Member in Database
 
 		$Member = $db->getMemberByEmail($Email);
-
-		// Verify Email and Password
 
 		if ($Member && password_verify($Password, $Member["password_hash"])) {
 			if ($Member["account_status"] === "Pending") {
 				$Message = "Your account is pending approval. Please wait for an Executive to activate your account.";
-			} elseif ($Member["account_status"] === "Deactivated") {
+			} 
+            elseif ($Member["account_status"] === "Deactivated") {
 				$Message = "ur account is not active";
-			} else {
-				// Start User Session
+			} 
+            else {
 
 				session_unset();
 				session_regenerate_id(true);
@@ -88,8 +73,6 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 				$_SESSION["name"] = $Member["full_name"];
 				$_SESSION["club_id"] = $Member["club_id"];
 				$_SESSION["club_name"] = $Member["club_name"] ?? "";
-
-				// Remember Me Cookie
 
 				if ($Remember) {
 					setcookie(
@@ -104,8 +87,6 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 				} else {
 					setcookie("remember_member", $Email, time() - 86400, "/");
 				}
-
-				// Redirect After Successful Login
 
 				header("Location: member_dashboard.php");
 				exit();

@@ -3,7 +3,6 @@ require_once __DIR__ . "/../../Model/member/db.php";
 
 $db = new Database();
 
-// Validate Club
 function validateClub($ClubID, $db)
 {
 	if ($ClubID == "") {
@@ -17,7 +16,6 @@ function validateClub($ClubID, $db)
 	return "";
 }
 
-// Validate Name
 function validateName($Name)
 {
 	if ($Name == "") {
@@ -31,7 +29,6 @@ function validateName($Name)
 	return "";
 }
 
-// Validate Student ID
 function validateStudentID($StudentID)
 {
 	$pattern = '/^(?:[01]\d|2[0-6])-\d{5}-[1-3]$/';
@@ -45,7 +42,6 @@ function validateStudentID($StudentID)
 	return "";
 }
 
-// Validate Email
 function validateEmail($Email)
 {
 	if ($Email == "") {
@@ -59,7 +55,6 @@ function validateEmail($Email)
 	return "";
 }
 
-// Validate Phone
 function validatePhone($Phone)
 {
 	$pattern = '/^(?:\+?88)?01[3-9]\d{8}$/';
@@ -74,7 +69,6 @@ function validatePhone($Phone)
 	return "";
 }
 
-// Validate Department
 function validateDepartment($Department)
 {
 	$ValidDepartments = ["CSE", "EEE", "BBA", "English", "Other"];
@@ -90,7 +84,6 @@ function validateDepartment($Department)
 	return "";
 }
 
-// Validate Semester
 function validateSemester($Semester)
 {
 	if ($Semester == "") {
@@ -104,7 +97,6 @@ function validateSemester($Semester)
 	return "";
 }
 
-// Validate Areas of Interest
 function validateInterest($Interest)
 {
 	if ($Interest == "") {
@@ -114,7 +106,6 @@ function validateInterest($Interest)
 	return "";
 }
 
-// Validate Reason for Joining
 function validateReason($Reason)
 {
 	if ($Reason == "") {
@@ -124,7 +115,6 @@ function validateReason($Reason)
 	return "";
 }
 
-// Validate Password
 function validatePassword($Password)
 {
 	if ($Password == "") {
@@ -138,7 +128,6 @@ function validatePassword($Password)
 	return "";
 }
 
-// Validate Confirm Password
 function validateConfirmPassword($Password, $ConfirmPassword)
 {
 	if ($ConfirmPassword == "") {
@@ -151,8 +140,6 @@ function validateConfirmPassword($Password, $ConfirmPassword)
 
 	return "";
 }
-
-// Initialize Variables
 
 $ClubID = "";
 $FullName = "";
@@ -180,10 +167,8 @@ $ConfirmPasswordError = "";
 
 $Message = "";
 
-// Form Submission
 
 if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
-	// Collect Form Data
 
 	$ClubID = trim($_POST["ClubID"] ?? "");
 	$FullName = trim($_POST["FullName"] ?? "");
@@ -197,7 +182,6 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	$Password = $_POST["Password"] ?? "";
 	$ConfirmPassword = $_POST["ConfirmPassword"] ?? "";
 
-	// Validate Form Data
 
 	$ClubNameError = validateClub($ClubID, $db);
 	$NameError = validateName($FullName);
@@ -211,7 +195,6 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 	$PasswordError = validatePassword($Password);
 	$ConfirmPasswordError = validateConfirmPassword($Password, $ConfirmPassword);
 
-	// Check All Validation Errors
 
 	if (
 		$ClubNameError == "" &&

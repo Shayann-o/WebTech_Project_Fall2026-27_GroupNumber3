@@ -3,7 +3,6 @@ session_start();
 
 require_once __DIR__ . "/../../Model/member/db.php";
 
-// Check login
 if (
 	!isset($_SESSION["logged_in"]) ||
 	$_SESSION["logged_in"] !== true ||
@@ -20,7 +19,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $db = new Database();
 
-// Live account status check
 if (!$db->isMemberActive($_SESSION["member_id"])) {
 	session_unset();
 	session_destroy();

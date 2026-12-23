@@ -3,7 +3,6 @@ session_start();
 
 require_once __DIR__ . "/../../Model/member/db.php";
 
-// Check login
 if (
 	!isset($_SESSION["logged_in"]) ||
 	$_SESSION["logged_in"] !== true ||
@@ -20,7 +19,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $db = new Database();
 
-// Live account status check
 if (!$db->isMemberActive($_SESSION["member_id"])) {
 	session_unset();
 	session_destroy();
@@ -93,7 +91,6 @@ function validateTerms($Terms)
 	return "";
 }
 
-// Collect Form Data
 
 $ClubID = trim($_POST["club"] ?? "");
 $Skills = trim($_POST["skills"] ?? "");
@@ -102,7 +99,6 @@ $OtherClubs = trim($_POST["otherClubs"] ?? "");
 $Experience = trim($_POST["experience"] ?? "");
 $Terms = isset($_POST["terms"]);
 
-// Validate Form Data
 
 $ClubError = validateClubSelection($ClubID, $db);
 $SkillsError = validateSkills($Skills);

@@ -1,26 +1,27 @@
+```php
 <?php
 session_start();
 
 require_once __DIR__ . "/../../../Model/member/db.php";
 
 if (
-	!isset($_SESSION["logged_in"]) ||
-	$_SESSION["logged_in"] !== true ||
-	!isset($_SESSION["member_id"])
+    !isset($_SESSION["logged_in"]) ||
+    $_SESSION["logged_in"] !== true ||
+    !isset($_SESSION["member_id"])
 ) {
-	header("Location: Login.php");
-	exit();
+    header("Location: Login.php");
+    exit();
 }
 
 $db = new Database();
 
-// Live account status check
 if (!$db->isMemberActive($_SESSION["member_id"])) {
-	session_unset();
-	session_destroy();
-	header("Location: Login.php");
-	exit();
+    session_unset();
+    session_destroy();
+    header("Location: Login.php");
+    exit();
 }
+
 $MemberID = $_SESSION["member_id"];
 $Clubs = $db->getClubs();
 $Applications = $db->getMemberApplications($MemberID);
@@ -35,12 +36,16 @@ unset($_SESSION["application_old"]);
 unset($_SESSION["application_message"]);
 unset($_SESSION["application_message_type"]);
 ?>
+
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="UTF-8">
     <title>Apply For Club</title>
+
     <link rel="stylesheet" href="../../Design/member/member.css">
+
     <script src="../../js/pages/member/apply_club.js"></script>
 </head>
 
@@ -56,6 +61,7 @@ unset($_SESSION["application_message_type"]);
         <form action="../../../Controller/member/ClubApplicationController.php" method="POST">
 
             <fieldset>
+
                 <legend>Club Information</legend>
 
                 <div class="club-info">
@@ -107,6 +113,7 @@ unset($_SESSION["application_message_type"]);
                     </p>
 
                 </div>
+
             </fieldset>
 
             <br>
@@ -119,18 +126,29 @@ unset($_SESSION["application_message_type"]);
 
                     <label for="club">Select Club</label>
 
-                    <select id="club" name="club">
+                    <select id="club" name="club" onchange="CheckClub()">
+
                         <option value="">Select a Club</option>
+
                         <?php foreach ($Clubs as $club): ?>
+
                             <option
                                 value="<?= $club["id"] ?>"
                                 <?= (string) ($Old["club"] ?? "") === (string) $club["id"] ? "selected" : "" ?>>
+
                                 <?= htmlspecialchars($club["club_name"]) ?>
+
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
-                    <p id="ClubError" class="error-message"><?= htmlspecialchars($Errors["ClubError"] ?? "") ?></p>
+                    <p id="ClubError" class="error-message">
+                        <?= htmlspecialchars($Errors["ClubError"] ?? "") ?>
+                    </p>
+
+                    <p id="ClubAvailability" class="error-message"></p>
 
                 </div>
 
@@ -138,11 +156,16 @@ unset($_SESSION["application_message_type"]);
 
                     <label for="skills">Skills / Areas of Interest</label>
 
-                    <input type="text" id="skills" name="skills"
-                           placeholder="Write about your skills and interests"
-                           value="<?= htmlspecialchars($Old["skills"] ?? "") ?>">
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        placeholder="Write about your skills and interests"
+                        value="<?= htmlspecialchars($Old["skills"] ?? "") ?>">
 
-                    <p id="SkillsError" class="error-message"><?= htmlspecialchars($Errors["SkillsError"] ?? "") ?></p>
+                    <p id="SkillsError" class="error-message">
+                        <?= htmlspecialchars($Errors["SkillsError"] ?? "") ?>
+                    </p>
 
                 </div>
 
@@ -151,15 +174,26 @@ unset($_SESSION["application_message_type"]);
                     <label for="position">Select Your Preferred Position</label>
 
                     <select id="position" name="position">
+
                         <option value="">Select Position</option>
+
                         <?php foreach (["General Member", "Executive Member", "Volunteer", "Team Leader"] as $Pos): ?>
-                            <option value="<?= $Pos ?>" <?= ($Old["position"] ?? "") === $Pos ? "selected" : "" ?>>
+
+                            <option
+                                value="<?= $Pos ?>"
+                                <?= ($Old["position"] ?? "") === $Pos ? "selected" : "" ?>>
+
                                 <?= $Pos ?>
+
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
-                    <p id="PositionError" class="error-message"><?= htmlspecialchars($Errors["PositionError"] ?? "") ?></p>
+                    <p id="PositionError" class="error-message">
+                        <?= htmlspecialchars($Errors["PositionError"] ?? "") ?>
+                    </p>
 
                 </div>
 
@@ -169,10 +203,14 @@ unset($_SESSION["application_message_type"]);
                         Are You a Member of Any Other Clubs?
                     </label>
 
-                    <textarea id="otherClubs" name="otherClubs"
-                              placeholder="Mention the club name(s), or write No"><?= htmlspecialchars($Old["otherClubs"] ?? "") ?></textarea>
+                    <textarea
+                        id="otherClubs"
+                        name="otherClubs"
+                        placeholder="Mention the club name(s), or write No"><?= htmlspecialchars($Old["otherClubs"] ?? "") ?></textarea>
 
-                    <p id="OtherClubsError" class="error-message"><?= htmlspecialchars($Errors["OtherClubsError"] ?? "") ?></p>
+                    <p id="OtherClubsError" class="error-message">
+                        <?= htmlspecialchars($Errors["OtherClubsError"] ?? "") ?>
+                    </p>
 
                 </div>
 
@@ -180,8 +218,10 @@ unset($_SESSION["application_message_type"]);
 
                     <label for="experience">Previous Experience (If Any)</label>
 
-                    <textarea id="experience" name="experience"
-                              placeholder="Describe your previous experience, activities or achievements"><?= htmlspecialchars($Old["experience"] ?? "") ?></textarea>
+                    <textarea
+                        id="experience"
+                        name="experience"
+                        placeholder="Describe your previous experience, activities or achievements"><?= htmlspecialchars($Old["experience"] ?? "") ?></textarea>
 
                 </div>
 
@@ -191,7 +231,11 @@ unset($_SESSION["application_message_type"]);
 
             <div class="terms">
 
-                <input type="checkbox" id="terms" name="terms" value="1"
+                <input
+                    type="checkbox"
+                    id="terms"
+                    name="terms"
+                    value="1"
                     <?= !empty($Old["terms"]) ? "checked" : "" ?>>
 
                 <label for="terms">
@@ -200,12 +244,17 @@ unset($_SESSION["application_message_type"]);
                 </label>
 
             </div>
-            <p id="TermsError" class="error-message"><?= htmlspecialchars($Errors["TermsError"] ?? "") ?></p>
+
+            <p id="TermsError" class="error-message">
+                <?= htmlspecialchars($Errors["TermsError"] ?? "") ?>
+            </p>
 
             <?php if ($Message != ""): ?>
+
                 <p style="text-align: center; font-weight: bold; color: <?= $MessageType === "success" ? "green" : "red" ?>;">
                     <?= htmlspecialchars($Message) ?>
                 </p>
+
             <?php endif; ?>
 
             <br>
@@ -215,20 +264,31 @@ unset($_SESSION["application_message_type"]);
         </form>
 
         <?php if (count($Applications) > 0): ?>
+
             <div style="padding: 0 25px 25px;">
+
                 <fieldset class="application-form">
+
                     <legend>Your Submitted Applications</legend>
+
                     <div class="club-info">
+
                         <?php foreach ($Applications as $App): ?>
+
                             <p>
                                 <b><?= htmlspecialchars($App["club_name"]) ?></b>
                                 — <?= htmlspecialchars($App["preferred_position"]) ?>
                                 (Status: <b><?= htmlspecialchars($App["status"]) ?></b>)
                             </p>
+
                         <?php endforeach; ?>
+
                     </div>
+
                 </fieldset>
+
             </div>
+
         <?php endif; ?>
 
         <p class="bottom-text">
@@ -238,4 +298,5 @@ unset($_SESSION["application_message_type"]);
     </div>
 
 </body>
+
 </html>

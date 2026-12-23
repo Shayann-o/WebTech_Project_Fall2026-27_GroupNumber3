@@ -3,7 +3,6 @@ session_start();
 
 require_once __DIR__ . "/../../Model/member/db.php";
 
-// Check login
 if (
 	!isset($_SESSION["logged_in"]) ||
 	$_SESSION["logged_in"] !== true ||
@@ -20,7 +19,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $db = new Database();
 
-// Live account status check
 if (!$db->isMemberActive($_SESSION["member_id"])) {
 	session_unset();
 	session_destroy();
@@ -77,7 +75,6 @@ function validateAttendAgain($AttendAgain)
 	return "";
 }
 
-// Collect Form Data
 
 $EventID = trim($_POST["event_id"] ?? "");
 $Experience = trim($_POST["experience"] ?? "");
@@ -85,7 +82,6 @@ $Organization = trim($_POST["organization"] ?? "");
 $Suggestions = trim($_POST["suggestions"] ?? "");
 $AttendAgain = trim($_POST["attendAgain"] ?? "");
 
-// Validate Form Data
 
 $EventNameError = validateEvent($EventID, $db);
 $ExperienceError = validateRating($Experience, "your overall experience rating");
@@ -102,8 +98,8 @@ if (
 	$ExperienceError != "" ||
 	$OrganizationError != "" ||
 	$SuggestionsError != "" ||
-	$AttendAgainError != ""
-) {
+	$AttendAgainError != "") 
+{
 	$_SESSION["feedback_errors"] = [
 		"EventNameError" => $EventNameError,
 		"ExperienceError" => $ExperienceError,
@@ -119,7 +115,8 @@ if (
 		"suggestions" => $Suggestions,
 		"attendAgain" => $AttendAgain,
 	];
-} else {
+ } 
+else {
 	$Data = [
 		"member_id" => $MemberID,
 		"event_id" => (int) $EventID,

@@ -1,3 +1,4 @@
+
 <?php
 include "../../../Controller/member/RegistrationController.php";
 $clubs = $db->getClubs();
@@ -54,16 +55,22 @@ $clubs = $db->getClubs();
                     <label for="student-id">Student ID</label>
                     <input type="text" id="student-id" name="StudentID"
                            placeholder="Enter student ID (e.g. 22-12345-1)"
-                           value="<?php echo htmlspecialchars($StudentID); ?>">
+                           value="<?php echo htmlspecialchars($StudentID); ?>"
+                           onblur="CheckStudentID()">
+
                     <p id="StudentIDError" class="error-message"><?php echo htmlspecialchars($StudentIDError); ?></p>
+                    <p id="StudentIDResponse" class="error-message"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="register-email">University Email</label>
                     <input type="text" id="register-email" name="Email"
                            placeholder="Enter your university email"
-                           value="<?php echo htmlspecialchars($Email); ?>">
+                           value="<?php echo htmlspecialchars($Email); ?>"
+                           onblur="CheckEmail()">
+
                     <p id="RegisterEmailError" class="error-message"><?php echo htmlspecialchars($RegisterEmailError); ?></p>
+                    <p id="EmailResponse" class="error-message"></p>
                 </div>
 
             </div>

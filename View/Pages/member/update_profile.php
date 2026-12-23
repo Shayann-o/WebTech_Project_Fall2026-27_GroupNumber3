@@ -14,7 +14,6 @@ if (
 
 $db = new Database();
 
-// Live account status check
 if (!$db->isMemberActive($_SESSION["member_id"])) {
 	session_unset();
 	session_destroy();
