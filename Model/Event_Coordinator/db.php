@@ -146,9 +146,11 @@ class Database
 
 	public function loginCoordinator($email, $password)
 	{
-		$sql = "SELECT id, full_name, email, club_name, password_hash
-                FROM coordinators
-                WHERE email = ?";
+		$sql = "SELECT c.id, c.full_name, c.email, c.club_name, c.password_hash,
+                       c.account_status, cl.id AS club_id
+                FROM coordinators c
+                JOIN clubs cl ON c.club_name = cl.club_name
+                WHERE c.email = ?";
 
 		$stmt = $this->conn->prepare($sql);
 		$stmt->bind_param("s", $email);
@@ -166,6 +168,21 @@ class Database
 		}
 
 		return null;
+	}
+
+	public function isCoordinatorActive($coordinatorId)
+	{
+		$sql = "SELECT id FROM coordinators WHERE id = ? AND account_status = 'Active'";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $coordinatorId);
+		$stmt->execute();
+		$stmt->store_result();
+
+		$active = $stmt->num_rows > 0;
+		$stmt->close();
+
+		return $active;
 	}
 
 	public function createEvent(
@@ -471,6 +488,118 @@ class Database
 		while ($row = $result->fetch_assoc()) {
 			$events[] = $row;
 		}
+
+		$stmt->close();
+
+		return $events;
+	}
+
+	public function createEventWithBudgetRequest(
+		$coordinatorID,
+		$clubID,
+		$eventName,
+		$eventType,
+		$eventDate,
+		$eventTime,
+		$venue,
+		$participantLimit,
+		$guestDetails,
+		$description,
+		$requestedAmount,
+		$budgetJustification,
+	) {
+		$this->conn->begin_transaction();
+
+		try {
+			$eventSql = "INSERT INTO events
+                (coordinator_id, event_name, event_type,
+                 event_date, event_time, venue,
+                 participant_limit, guest_details, description, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending Approval')";
+
+			$eventStmt = $this->conn->prepare($eventSql);
+			$eventStmt->bind_param(
+				"isssssiss",
+				$coordinatorID,
+				$eventName,
+				$eventType,
+				$eventDate,
+				$eventTime,
+				$venue,
+				$participantLimit,
+				$guestDetails,
+				$description,
+			);
+
+			if (!$eventStmt->execute()) {
+				$eventStmt->close();
+				$this->conn->rollback();
+				return false;
+			}
+
+			$eventID = $this->conn->insert_id;
+			$eventStmt->close();
+
+			$reqSql = "INSERT INTO budget_requests
+                (requester_id, requester_role, club_id, event_id, title,
+                 category, requested_amount, description, status)
+                VALUES (?, 'Coordinator', ?, ?, ?, 'Event', ?, ?, 'Pending')";
+
+			$reqStmt = $this->conn->prepare($reqSql);
+			$reqStmt->bind_param(
+				"iiisds",
+				$coordinatorID,
+				$clubID,
+				$eventID,
+				$eventName,
+				$requestedAmount,
+				$budgetJustification,
+			);
+
+			if (!$reqStmt->execute()) {
+				$reqStmt->close();
+				$this->conn->rollback();
+				return false;
+			}
+
+			$reqStmt->close();
+			$this->conn->commit();
+
+			return true;
+		} catch (Exception $e) {
+			$this->conn->rollback();
+			return false;
+		}
+	}
+
+	public function getEventsWithBudgetStatus($coordinatorID)
+	{
+		$sql = "SELECT
+                e.*,
+                br.id AS budget_request_id,
+                br.requested_amount,
+                br.approved_amount,
+                br.description AS budget_description,
+                br.status AS budget_status,
+                br.reviewed_at
+            FROM events e
+            LEFT JOIN budget_requests br
+                ON br.id = (
+                    SELECT b2.id
+                    FROM budget_requests b2
+                    WHERE b2.event_id = e.id AND b2.requester_role = 'Coordinator'
+                    ORDER BY b2.id DESC
+                    LIMIT 1
+                )
+            WHERE e.coordinator_id = ?
+            ORDER BY e.event_date ASC, e.event_time ASC";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $coordinatorID);
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$events = $result->fetch_all(MYSQLI_ASSOC);
 
 		$stmt->close();
 
