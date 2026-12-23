@@ -1,5 +1,4 @@
 
-
 <?php
 include "../../../Controller/treasurer/RegistrationController.php";
 require_once __DIR__ . "/../../../Model/treasurer/db.php";
@@ -23,7 +22,7 @@ $clubs = $db->getClubs();
         </div>
 
         <div class="topnav">
-            <a href="../../index.html">Home</a>
+            <a href="../../../index.html">Home</a>
             <a href="./login.php">Login</a>
             <a href="./registration.php" class="active">Registration</a>
         </div>

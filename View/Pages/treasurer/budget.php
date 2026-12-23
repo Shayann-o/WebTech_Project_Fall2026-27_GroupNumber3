@@ -1,17 +1,28 @@
 
-
 <?php
 session_start();
 
 require_once __DIR__ . "/../../../Model/treasurer/db.php";
 
 // Check login
-if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
+if (
+	!isset($_SESSION["logged_in"]) ||
+	$_SESSION["logged_in"] !== true ||
+	!isset($_SESSION["treasurer_id"])
+) {
 	header("Location: login.php");
 	exit();
 }
 
 $db = new Database();
+
+// Live account status check
+if (!$db->isTreasurerActive($_SESSION["treasurer_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: login.php");
+	exit();
+}
 
 // Logged-in Treasurer information
 $ClubID = $_SESSION["club_id"];
@@ -53,6 +64,8 @@ $AmountError = $_SESSION["AmountError"] ?? "";
 // Get messages for respective forms
 $BudgetMessage = $_SESSION["budget_message"] ?? "";
 $AllocationMessage = $_SESSION["allocation_message"] ?? "";
+$BudgetMessageType = $_SESSION["budget_message_type"] ?? "";
+$AllocationMessageType = $_SESSION["allocation_message_type"] ?? "";
 
 // Clear messages after retrieving them
 unset($_SESSION["BudgetTitleError"]);
@@ -64,6 +77,8 @@ unset($_SESSION["CategoryError"]);
 unset($_SESSION["AmountError"]);
 unset($_SESSION["budget_message"]);
 unset($_SESSION["allocation_message"]);
+unset($_SESSION["budget_message_type"]);
+unset($_SESSION["allocation_message_type"]);
 ?>
 
 <!doctype html>
@@ -89,8 +104,8 @@ unset($_SESSION["allocation_message"]);
     <div class="topnav">
         <a href="./dashboard.php">Home</a>
         <a href="./budget.php" class="active">Budget</a>
+        <a href="./budget_requests.php">Budget Requests</a>
         <a href="./transactions.php">Transactions</a>
-        <a href="./reports.html">Reports</a>
         <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
     </div>
 

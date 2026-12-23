@@ -1,17 +1,28 @@
 
-
 <?php
 session_start();
 
 require_once __DIR__ . "/../../../Model/treasurer/db.php";
 
 // Check whether the Treasurer is logged in
-if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
+if (
+	!isset($_SESSION["logged_in"]) ||
+	$_SESSION["logged_in"] !== true ||
+	!isset($_SESSION["treasurer_id"])
+) {
 	header("Location: login.php");
 	exit();
 }
 
 $db = new Database();
+
+// Live account status check
+if (!$db->isTreasurerActive($_SESSION["treasurer_id"])) {
+	session_unset();
+	session_destroy();
+	header("Location: login.php");
+	exit();
+}
 
 // Get logged-in Treasurer information
 $Name = $_SESSION["name"];
@@ -25,7 +36,6 @@ $RemainingBalance = $TotalBudget - $TotalExpenses;
 $PendingRequests = $db->getPendingRequests($ClubID);
 
 $RecentTransactions = $db->getRecentTransactions($ClubID);
-$PendingReports = $db->getPendingReports($ClubID);
 ?>
 
 <!doctype html>
@@ -47,8 +57,8 @@ $PendingReports = $db->getPendingReports($ClubID);
     <div class="topnav">
         <a href="./dashboard.php" class="active">Home</a>
         <a href="./budget.php">Budget</a>
+        <a href="./budget_requests.php">Budget Requests</a>
         <a href="./transactions.php">Transactions</a>
-        <a href="./reports.php">Reports</a>
         <a href="../../../Controller/treasurer/LogoutController.php">Logout</a>
     </div>
 
@@ -89,8 +99,8 @@ $PendingReports = $db->getPendingReports($ClubID);
 
     <div class="dashboard-actions">
         <a href="./budget.php">Manage Budget</a>
+        <a href="./budget_requests.php">Review Budget Requests</a>
         <a href="./transactions.php">Record Transaction</a>
-        <a href="./reports.php">Submit Financial Report</a>
     </div>
 
     <!-- Recent Transactions -->
@@ -138,49 +148,6 @@ $PendingReports = $db->getPendingReports($ClubID);
 
                 <tr>
                     <td colspan="4">No transactions found.</td>
-                </tr>
-
-            <?php endif; ?>
-
-        </table>
-    </fieldset>
-
-    <br />
-
-    <!-- Pending Financial Tasks -->
-    <fieldset class="dashboard-fieldset">
-        <legend>Pending Financial Tasks</legend>
-
-        <table>
-            <tr>
-                <th>Task</th>
-                <th>Related Activity</th>
-                <th>Status</th>
-            </tr>
-
-            <?php if (count($PendingReports) > 0): ?>
-
-                <?php foreach ($PendingReports as $Report): ?>
-                    <tr>
-                        <td>
-                            <?= htmlspecialchars($Report["title"]) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($Report["report_type"]) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($Report["priority"]) ?>
-                            Priority - Pending
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-
-            <?php else: ?>
-
-                <tr>
-                    <td colspan="3">No pending financial tasks.</td>
                 </tr>
 
             <?php endif; ?>

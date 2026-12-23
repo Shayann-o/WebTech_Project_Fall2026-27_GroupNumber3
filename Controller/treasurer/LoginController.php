@@ -1,5 +1,3 @@
-
-
 <?php
 require_once __DIR__ . "/../../Model/treasurer/db.php";
 
@@ -74,37 +72,44 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 		// Verify Email and Password
 
 		if ($Treasurer && password_verify($Password, $Treasurer["password"])) {
-			// Start User Session
-
-			session_regenerate_id(true);
-
-			$_SESSION["logged_in"] = true;
-			$_SESSION["email"] = $Treasurer["email"];
-			$_SESSION["name"] = $Treasurer["name"];
-			$_SESSION["club_id"] = $Treasurer["club_id"];
-			$_SESSION["club_name"] = $Treasurer["club_name"];
-			$_SESSION["treasurer_id"] = $Treasurer["id"];
-
-			// Remember Me Cookie
-
-			if ($Remember) {
-				setcookie(
-					"remember_user",
-					$Email,
-					time() + 86400 * 3,
-					"/",
-					"",
-					false,
-					true,
-				);
+			if ($Treasurer["account_status"] === "Pending") {
+				$Message = "Your account is pending approval. Please wait for an Executive to activate your account.";
+			} elseif ($Treasurer["account_status"] === "Deactivated") {
+				$Message = "ur account is not active";
 			} else {
-				setcookie("remember_user", "$Email", time() - 86400, "/");
+				// Start User Session
+
+				session_unset();
+				session_regenerate_id(true);
+
+				$_SESSION["logged_in"] = true;
+				$_SESSION["email"] = $Treasurer["email"];
+				$_SESSION["name"] = $Treasurer["name"];
+				$_SESSION["club_id"] = $Treasurer["club_id"];
+				$_SESSION["club_name"] = $Treasurer["club_name"];
+				$_SESSION["treasurer_id"] = $Treasurer["id"];
+
+				// Remember Me Cookie
+
+				if ($Remember) {
+					setcookie(
+						"remember_user",
+						$Email,
+						time() + 86400 * 3,
+						"/",
+						"",
+						false,
+						true,
+					);
+				} else {
+					setcookie("remember_user", "$Email", time() - 86400, "/");
+				}
+
+				// Redirect After Successful Login
+
+				header("Location: dashboard.php");
+				exit();
 			}
-
-			// Redirect After Successful Login
-
-			header("Location: dashboard.php");
-			exit();
 		} else {
 			$Message = "Incorrect Email or Password";
 		}

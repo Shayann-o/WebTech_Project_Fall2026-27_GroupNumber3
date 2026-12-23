@@ -1,5 +1,3 @@
-
-
 <?php class Database
 {
 	private $host = "localhost";
@@ -74,6 +72,22 @@
 		return $result->fetch_all(MYSQLI_ASSOC);
 	}
 
+	public function clubMemberExists($memberId)
+	{
+		$sql = "SELECT id FROM club_memberships WHERE club_member_id = ?";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("s", $memberId);
+		$stmt->execute();
+		$stmt->store_result();
+
+		$exists = $stmt->num_rows > 0;
+
+		$stmt->close();
+
+		return $exists;
+	}
+
 	// Register a new treasurer
 	public function registerTreasurer($data)
 	{
@@ -85,11 +99,14 @@
 		$stmt = $this->conn->prepare($sql);
 
 		$hashedPassword = password_hash($data["password"], PASSWORD_DEFAULT);
+		$memberId = ($data["member_id"] === "" || $data["member_id"] === null)
+			? null
+			: $data["member_id"];
 
 		$stmt->bind_param(
 			"ssssissss",
 			$data["student_id"],
-			$data["member_id"],
+			$memberId,
 			$data["name"],
 			$data["email"],
 			$data["club_id"],
@@ -116,6 +133,7 @@
                 t.email,
                 t.club_id,
                 t.password,
+                t.account_status,
                 c.club_name
             FROM treasurers t
             JOIN clubs c ON t.club_id = c.id
@@ -133,6 +151,21 @@
 		$stmt->close();
 
 		return $treasurer;
+	}
+
+	public function isTreasurerActive($treasurerId)
+	{
+		$sql = "SELECT id FROM treasurers WHERE id = ? AND account_status = 'Active'";
+
+		$stmt = $this->conn->prepare($sql);
+		$stmt->bind_param("i", $treasurerId);
+		$stmt->execute();
+		$stmt->store_result();
+
+		$active = $stmt->num_rows > 0;
+		$stmt->close();
+
+		return $active;
 	}
 
 	// ------------------------------------------------------dashboard info--------------------------------------------------------------
@@ -173,7 +206,7 @@
 	public function getPendingRequests($clubID)
 	{
 		$sql = "SELECT COUNT(*) AS pending_count
-            FROM report_requests
+            FROM budget_requests
             WHERE club_id = ? AND status = 'Pending'";
 
 		$stmt = $this->conn->prepare($sql);
@@ -206,25 +239,6 @@
 		$stmt->close();
 
 		return $transactions;
-	}
-
-	public function getPendingReports($clubID)
-	{
-		$sql = "SELECT title, report_type, period, priority, created_at
-            FROM report_requests
-            WHERE club_id = ? AND status = 'Pending'
-            ORDER BY created_at DESC";
-
-		$stmt = $this->conn->prepare($sql);
-		$stmt->bind_param("i", $clubID);
-		$stmt->execute();
-
-		$result = $stmt->get_result();
-		$reports = $result->fetch_all(MYSQLI_ASSOC);
-
-		$stmt->close();
-
-		return $reports;
 	}
 
 	// ------------------------------------------------------budget info--------------------------------------------------------------
@@ -402,6 +416,190 @@
 		$stmt->close();
 
 		return $transactions;
+	}
+
+	// ------------------------------------------------------budget requests (from Coordinators & Executives)--------------------------------------------------------------
+	public function getBudgetRequestsByClub($clubID, $statusFilter = "All")
+	{
+		$sql = "SELECT
+                br.id,
+                br.requester_id,
+                br.requester_role,
+                br.club_id,
+                br.event_id,
+                br.title,
+                br.category,
+                br.requested_amount,
+                br.approved_amount,
+                br.description,
+                br.status,
+                br.reviewed_by,
+                br.reviewed_at,
+                br.created_at,
+                c.club_name,
+                e.event_name,
+                e.status AS event_status,
+                CASE
+                    WHEN br.requester_role = 'Coordinator' THEN co.full_name
+                    WHEN br.requester_role = 'Executive' THEN ex.fullName
+                    ELSE ''
+                END AS requester_name,
+                rev.name AS reviewer_name
+            FROM budget_requests br
+            JOIN clubs c ON br.club_id = c.id
+            LEFT JOIN events e ON br.event_id = e.id
+            LEFT JOIN coordinators co
+                ON br.requester_role = 'Coordinator' AND br.requester_id = co.id
+            LEFT JOIN executives ex
+                ON br.requester_role = 'Executive' AND br.requester_id = ex.id
+            LEFT JOIN treasurers rev ON br.reviewed_by = rev.id
+            WHERE br.club_id = ?";
+
+		$validStatuses = ["Pending", "Approved", "Rejected"];
+		$useFilter = in_array($statusFilter, $validStatuses, true);
+
+		if ($useFilter) {
+			$sql .= " AND br.status = ?";
+		}
+
+		$sql .= " ORDER BY
+            CASE br.status
+                WHEN 'Pending' THEN 1
+                WHEN 'Approved' THEN 2
+                ELSE 3
+            END,
+            br.created_at DESC,
+            br.id DESC";
+
+		$stmt = $this->conn->prepare($sql);
+
+		if ($useFilter) {
+			$stmt->bind_param("is", $clubID, $statusFilter);
+		} else {
+			$stmt->bind_param("i", $clubID);
+		}
+
+		$stmt->execute();
+
+		$result = $stmt->get_result();
+		$requests = $result->fetch_all(MYSQLI_ASSOC);
+
+		$stmt->close();
+
+		return $requests;
+	}
+
+	public function reviewBudgetRequest(
+		$requestId,
+		$clubId,
+		$treasurerId,
+		$decision,
+		$approvedAmount = null,
+	) {
+		if (!in_array($decision, ["Approved", "Rejected"], true)) {
+			return false;
+		}
+
+		$this->conn->begin_transaction();
+
+		try {
+			$checkSql = "SELECT id, event_id, requested_amount, status
+                FROM budget_requests
+                WHERE id = ? AND club_id = ?
+                FOR UPDATE";
+
+			$checkStmt = $this->conn->prepare($checkSql);
+			$checkStmt->bind_param("ii", $requestId, $clubId);
+			$checkStmt->execute();
+			$row = $checkStmt->get_result()->fetch_assoc();
+			$checkStmt->close();
+
+			if (!$row || $row["status"] !== "Pending") {
+				$this->conn->rollback();
+				return false;
+			}
+
+			if ($decision === "Approved") {
+				$finalAmount =
+					$approvedAmount !== null
+						? (float) $approvedAmount
+						: (float) $row["requested_amount"];
+
+				$updSql = "UPDATE budget_requests
+                    SET status = 'Approved',
+                        approved_amount = ?,
+                        reviewed_by = ?,
+                        reviewed_at = NOW()
+                    WHERE id = ? AND club_id = ?";
+
+				$updStmt = $this->conn->prepare($updSql);
+				$updStmt->bind_param(
+					"diii",
+					$finalAmount,
+					$treasurerId,
+					$requestId,
+					$clubId,
+				);
+
+				if (!$updStmt->execute()) {
+					$updStmt->close();
+					$this->conn->rollback();
+					return false;
+				}
+				$updStmt->close();
+
+				if ($row["event_id"] !== null) {
+					$evSql = "UPDATE events SET status = 'Scheduled' WHERE id = ?";
+					$evStmt = $this->conn->prepare($evSql);
+					$eventId = (int) $row["event_id"];
+					$evStmt->bind_param("i", $eventId);
+
+					if (!$evStmt->execute()) {
+						$evStmt->close();
+						$this->conn->rollback();
+						return false;
+					}
+					$evStmt->close();
+				}
+			} else {
+				$updSql = "UPDATE budget_requests
+                    SET status = 'Rejected',
+                        approved_amount = NULL,
+                        reviewed_by = ?,
+                        reviewed_at = NOW()
+                    WHERE id = ? AND club_id = ?";
+
+				$updStmt = $this->conn->prepare($updSql);
+				$updStmt->bind_param("iii", $treasurerId, $requestId, $clubId);
+
+				if (!$updStmt->execute()) {
+					$updStmt->close();
+					$this->conn->rollback();
+					return false;
+				}
+				$updStmt->close();
+
+				if ($row["event_id"] !== null) {
+					$evSql = "UPDATE events SET status = 'Rejected' WHERE id = ?";
+					$evStmt = $this->conn->prepare($evSql);
+					$eventId = (int) $row["event_id"];
+					$evStmt->bind_param("i", $eventId);
+
+					if (!$evStmt->execute()) {
+						$evStmt->close();
+						$this->conn->rollback();
+						return false;
+					}
+					$evStmt->close();
+				}
+			}
+
+			$this->conn->commit();
+			return true;
+		} catch (Exception $e) {
+			$this->conn->rollback();
+			return false;
+		}
 	}
 
 	// Get database connection if needed

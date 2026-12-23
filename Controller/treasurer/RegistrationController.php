@@ -1,5 +1,3 @@
-
-
 <?php
 require_once __DIR__ . "/../../Model/treasurer/db.php";
 
@@ -204,6 +202,8 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 
 		if ($db->userExists($Email)) {
 			$EmailError = "Email Already Registered";
+		} elseif ($MemberID != "" && !$db->clubMemberExists($MemberID)) {
+			$MemberIDError = "Club Member ID Not Found";
 		} else {
 			// Prepare Registration Data
 
@@ -222,7 +222,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") == "POST") {
 			// Insert Registration Data
 
 			if ($db->registerTreasurer($data)) {
-				$Message = "Registration Successful!";
+				$Message = "Registration Successful! Your account is pending Executive activation.";
 			} else {
 				$Message = "Registration Failed!";
 			}
