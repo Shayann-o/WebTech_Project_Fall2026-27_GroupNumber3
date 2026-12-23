@@ -4,6 +4,19 @@ require_once __DIR__ . "/../../Model/Event_Coordinator/db.php";
 
 $db = new Database();
 
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["checkEmail"])) {
+	$CheckEmail = trim($_POST["email"] ?? "");
+	if ($CheckEmail === "") {
+		echo "";
+	} elseif (!filter_var($CheckEmail, FILTER_VALIDATE_EMAIL)) {
+		echo "Please enter a valid email address.";
+	} elseif ($db->emailExists($CheckEmail)) {
+		echo "Email already exists.";
+	} else {
+		echo "Email is available.";
+	}
+	exit();
+}
 function validateName($Name)
 {
     if ($Name == "")

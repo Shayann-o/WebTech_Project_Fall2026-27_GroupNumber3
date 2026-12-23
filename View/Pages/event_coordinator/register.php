@@ -53,8 +53,10 @@ $clubs = $db->getClubs();
                            id="university-email"
                            name="email"
                            placeholder="Enter your university email"
-                           value="<?php echo htmlspecialchars($Email); ?>">
+                           value="<?php echo htmlspecialchars($Email); ?>"
+                           oninput="checkCoordinatorEmail()">
                     <p id="EmailError" class="error-message"><?php echo htmlspecialchars($EmailError); ?></p>
+                    <p id="emailResponse" style="font-size: 13px; margin-top: 4px;"></p>
 
                     <label for="department">Department</label>
                     <select id="department" name="department">
