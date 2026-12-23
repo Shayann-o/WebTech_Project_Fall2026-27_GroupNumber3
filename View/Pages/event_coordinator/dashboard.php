@@ -312,11 +312,11 @@ unset($_SESSION["coord_event_message_type"]);
 
                     </div>
 
-                    <?php if ($Message != ""): ?>
+                    <?php if ($Message != "") { ?>
                         <p style="font-weight: bold; color: <?= $MessageType === "success" ? "green" : "#b45309" ?>;">
-                            <?= htmlspecialchars($Message) ?>
+                        <?= htmlspecialchars($Message) ?>
                         </p>
-                    <?php endif; ?>
+                    <?php } ?>
 
                     <button
                         type="submit"
