@@ -1,7 +1,9 @@
 
+
 <?php
 include "../../../Controller/treasurer/RegistrationController.php";
 require_once __DIR__ . "/../../../Model/treasurer/db.php";
+
 $db = new Database();
 $clubs = $db->getClubs();
 ?>
@@ -44,6 +46,9 @@ $clubs = $db->getClubs();
                                 id="StudentID"
                                 name="StudentID"
                                 placeholder="Enter your student ID"
+                                value="<?php echo htmlspecialchars(
+                                	$StudentID,
+                                ); ?>"
                             />
                             <p id="StudentIDError"><?php echo $StudentIDError; ?></p>
                         </td>
@@ -59,6 +64,9 @@ $clubs = $db->getClubs();
                                 id="MemberID"
                                 name="MemberID"
                                 placeholder="Enter your club member ID (optional)"
+                                value="<?php echo htmlspecialchars(
+                                	$MemberID,
+                                ); ?>"
                             />
                             <p id="MemberIDError"><?php echo $MemberIDError; ?></p>
                         </td>
@@ -74,6 +82,7 @@ $clubs = $db->getClubs();
                                 id="ApplicantName"
                                 name="ApplicantName"
                                 placeholder="Enter your full name"
+                                value="<?php echo htmlspecialchars($Name); ?>"
                             />
                             <p id="NameError"><?php echo $NameError; ?></p>
                         </td>
@@ -90,6 +99,7 @@ $clubs = $db->getClubs();
                                 name="ApplicantEmail"
                                 placeholder="Enter your university email"
                                 oninput="checkTreasurerEmail()"
+                                value="<?php echo htmlspecialchars($Email); ?>"
                             />
                             <p id="EmailError"><?php echo $EmailError; ?></p>
                             <p id="emailResponse" style="font-size: 13px; margin-top: 4px;"></p>
@@ -101,16 +111,25 @@ $clubs = $db->getClubs();
                             <label for="ClubName">Applying Club:</label>
                         </td>
                         <td>
-	                        <select name="ClubID" id="ClubID" required>
-	                            <option value="">Select a Club</option>
+                            <select name="ClubID" id="ClubID" required>
+                                <option value="">Select a Club</option>
 
-	                            <?php foreach ($clubs as $club): ?>
-	                                <option value="<?= $club["id"] ?>">
-	                                    <?= htmlspecialchars($club["club_name"]) ?>
-	                                </option>
-	                            <?php endforeach; ?>
+                                <?php foreach ($clubs as $club): ?>
+                                    <option
+                                        value="<?= htmlspecialchars(
+                                        	$club["id"],
+                                        ) ?>"
+                                        <?= $ClubID == $club["id"]
+                                        	? "selected"
+                                        	: "" ?>
+                                    >
+                                        <?= htmlspecialchars(
+                                        	$club["club_name"],
+                                        ) ?>
+                                    </option>
+                                <?php endforeach; ?>
 
-	                        </select>
+                            </select>
                             <p id="ClubError"><?php echo $ClubError; ?></p>
                         </td>
                     </tr>
@@ -122,9 +141,33 @@ $clubs = $db->getClubs();
                         <td>
                             <select id="CurrentPosition" name="CurrentPosition">
                                 <option value="">Select Position</option>
-                                <option value="Member">General Member</option>
-                                <option value="Executive">Club Executive</option>
-                                <option value="Other">Other</option>
+
+                                <option
+                                    value="Member"
+                                    <?= $Position == "Member"
+                                    	? "selected"
+                                    	: "" ?>
+                                >
+                                    General Member
+                                </option>
+
+                                <option
+                                    value="Executive"
+                                    <?= $Position == "Executive"
+                                    	? "selected"
+                                    	: "" ?>
+                                >
+                                    Club Executive
+                                </option>
+
+                                <option
+                                    value="Other"
+                                    <?= $Position == "Other"
+                                    	? "selected"
+                                    	: "" ?>
+                                >
+                                    Other
+                                </option>
                             </select>
                             <p id="PositionError"><?php echo $PositionError; ?></p>
                         </td>
@@ -161,7 +204,9 @@ $clubs = $db->getClubs();
                                 name="Experience"
                                 rows="4"
                                 placeholder="Describe your previous experience"
-                            ></textarea>
+                            ><?php echo htmlspecialchars(
+                            	$Experience,
+                            ); ?></textarea>
                         </td>
                     </tr>
 
@@ -175,7 +220,9 @@ $clubs = $db->getClubs();
                                 name="Statement"
                                 rows="5"
                                 placeholder="Why do you want to become the Treasurer?"
-                            ></textarea>
+                            ><?php echo htmlspecialchars(
+                            	$Statement,
+                            ); ?></textarea>
                             <p id="StatementError"><?php echo $StatementError; ?></p>
                         </td>
                     </tr>
