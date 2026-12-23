@@ -1,6 +1,6 @@
 const AJAX_URL = "../../Controller/executive/registrationController.php";
 
-// ==================== AJAX LIVE CHECKS ====================
+
 function checkEmailAjax() {
     let email = document.getElementById("email").value.trim();
     let error = document.getElementById("emailError");
@@ -81,7 +81,7 @@ function checkMemberIdAjax() {
     xhttp.send("checkMemberId=" + encodeURIComponent(memberId));
 }
 
-// ==================== FORM VALIDATION ====================
+
 function validate_registration() {
     let validName = validate_fullName();
     let validId = validate_studentId();
