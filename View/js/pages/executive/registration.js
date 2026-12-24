@@ -1,4 +1,4 @@
-const AJAX_URL = "../../Controller/executive/registrationController.php";
+const AJAX_URL = "../../../Controller/executive/registrationController.php";
 
 
 function checkEmailAjax() {
